@@ -1223,6 +1223,8 @@ export default function App() {
   const [activeTriwulan, setActiveTriwulan] = useState<TriwulanKey>('T1');
   const [reportTriwulan, setReportTriwulan] = useState<TriwulanKey>('T1');
   const [expandedTriwulan, setExpandedTriwulan] = useState<TriwulanKey | null>(null);
+  const [clearValuesTriwulan, setClearValuesTriwulan] = useState<TriwulanKey | null>(null);
+  const [clearValuesAspectId, setClearValuesAspectId] = useState<string>(ASPEK_LIST[0].id);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStudentNum, setSelectedStudentNum] = useState<number>(1);
@@ -1630,6 +1632,50 @@ export default function App() {
     } finally {
       setIsFirebaseSyncing(false);
     }
+  };
+
+  const handleClearQuarterAspect = async (quarter: TriwulanKey, aspectId: string) => {
+    if (currentUser?.role === 'orangtua' || isFirebaseSyncing) return;
+    const aspect = ASPEK_LIST.find((item) => item.id === aspectId);
+    if (!aspect) return;
+
+    const confirmed = window.confirm(
+      `Kosongkan seluruh nilai aspek ${aspect.nama} di Triwulan ${quarter} untuk ${masterStudents.length} siswa? Triwulan lain dan aspek lain tetap utuh.`
+    );
+    if (!confirmed) return;
+
+    const updatedStudents = masterStudents.map((student) => {
+      const quarterRecord = student.triwulan[quarter];
+      const aspectKey = aspect.id as keyof SiswaAssessmentRecord;
+      const aspectValues = quarterRecord[aspectKey] as Record<string, string>;
+      const clearedAspect = Object.fromEntries(
+        Object.keys(aspectValues).map((field) => [field, ''])
+      ) as Record<string, string>;
+      const updatedQuarter = {
+        ...quarterRecord,
+        [aspect.id]: clearedAspect
+      } as SiswaAssessmentRecord;
+
+      if (quarterRecord.overallGrades) {
+        const remainingGrades = { ...quarterRecord.overallGrades };
+        delete remainingGrades[aspect.id];
+        updatedQuarter.overallGrades = remainingGrades;
+      }
+
+      return {
+        ...student,
+        triwulan: {
+          ...student.triwulan,
+          [quarter]: updatedQuarter
+        }
+      };
+    });
+
+    const saved = await saveStudentsToFirebase(
+      updatedStudents,
+      `Nilai aspek ${aspect.nama} di Triwulan ${quarter} berhasil dikosongkan untuk ${updatedStudents.length} siswa.`
+    );
+    if (saved) setClearValuesTriwulan(null);
   };
 
   const handleDeleteStudents = async (studentNos: number[], deleteAll = false) => {
@@ -3442,52 +3488,68 @@ export default function App() {
                     }`}
                   >
                     {/* Header Triwulan Accordion */}
-                    <button
-                      onClick={() => handleToggleTriwulanAccordion(t.id)}
-                      className={`w-full py-1.5 px-2 flex items-center justify-between text-[11px] font-black uppercase tracking-wide transition cursor-pointer group ${
+                    <div className="w-full flex items-stretch">
+                      <button
+                        onClick={() => handleToggleTriwulanAccordion(t.id)}
+                        className={`min-w-0 flex-1 py-1.5 px-2 flex items-center justify-between text-[11px] font-black uppercase tracking-wide transition cursor-pointer group ${
                         isTriwulanActive
                           ? isExpanded
                             ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black'
                             : 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
                           : 'text-slate-200 hover:bg-slate-800 hover:text-white'
-                      }`}
-                      title={`Klik untuk ${isExpanded ? 'menutup' : 'membuka'} aspek ${t.label}`}
-                    >
-                      <div className="flex items-center gap-2">
-                        {/* Ikon Chevron Collapse/Expand */}
-                        <span className="w-4 h-4 flex items-center justify-center shrink-0">
-                          {isExpanded ? (
-                            <ChevronDown className={`w-4 h-4 ${isTriwulanActive && isExpanded ? 'text-slate-950' : 'text-amber-400'}`} />
-                          ) : (
-                            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-white transition" />
-                          )}
-                        </span>
-                        <span className="tracking-wider">{t.label}</span>
-                      </div>
+                        }`}
+                        title={`Klik untuk ${isExpanded ? 'menutup' : 'membuka'} aspek ${t.label}`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-4 h-4 flex items-center justify-center shrink-0">
+                            {isExpanded ? (
+                              <ChevronDown className={`w-4 h-4 ${isTriwulanActive && isExpanded ? 'text-slate-950' : 'text-amber-400'}`} />
+                            ) : (
+                              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-white transition" />
+                            )}
+                          </span>
+                          <span className="tracking-wider truncate">{t.label}</span>
+                        </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {isTriwulanActive && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {isTriwulanActive && (
+                            <span
+                              className={`text-[9px] font-black px-1.5 py-0.5 rounded shadow-xs uppercase tracking-wider ${
+                                isExpanded
+                                  ? 'bg-black text-amber-300'
+                                  : 'bg-amber-500 text-black'
+                              }`}
+                            >
+                              AKTIF
+                            </span>
+                          )}
                           <span
-                            className={`text-[9px] font-black px-1.5 py-0.5 rounded shadow-xs uppercase tracking-wider ${
-                              isExpanded
-                                ? 'bg-black text-amber-300'
-                                : 'bg-amber-500 text-black'
+                            className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                              isTriwulanActive && isExpanded
+                                ? 'bg-black/20 text-slate-950 font-bold'
+                                : 'bg-slate-800 text-slate-300'
                             }`}
                           >
-                            AKTIF
+                            {t.id}
                           </span>
-                        )}
-                        <span
-                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                            isTriwulanActive && isExpanded
-                              ? 'bg-black/20 text-slate-950 font-bold'
-                              : 'bg-slate-800 text-slate-300'
-                          }`}
+                        </div>
+                      </button>
+                      {currentUser?.role !== 'orangtua' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setClearValuesAspectId(ASPEK_LIST[0].id);
+                            setClearValuesTriwulan(t.id);
+                          }}
+                          disabled={isFirebaseSyncing || masterStudents.length === 0}
+                          className="shrink-0 px-1.5 text-rose-300 hover:bg-rose-950/70 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
+                          title={`Kosongkan nilai satu aspek khusus ${t.label}`}
+                          aria-label={`Kosongkan nilai aspek pada ${t.label}`}
                         >
-                          {t.id}
-                        </span>
-                      </div>
-                    </button>
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
 
                     {/* Submenu 9 Aspek (Single-Open Accordion Body) */}
                     {isExpanded && (
@@ -3668,6 +3730,69 @@ export default function App() {
               </div>
             </div>
           </aside>
+
+          {clearValuesTriwulan && (
+            <div className="fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-4 print:hidden">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="clear-quarter-values-title"
+                className="w-full max-w-md overflow-hidden rounded-xl border border-rose-300 bg-white shadow-2xl"
+              >
+                <div className="flex items-center justify-between bg-rose-800 px-5 py-4 text-white">
+                  <div className="flex items-center gap-2.5">
+                    <Trash2 className="h-5 w-5" />
+                    <h2 id="clear-quarter-values-title" className="text-sm font-black uppercase">
+                      Kosongkan Nilai Triwulan {clearValuesTriwulan}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setClearValuesTriwulan(null)}
+                    className="rounded p-1 text-white/80 hover:bg-white/10 hover:text-white"
+                    aria-label="Tutup dialog"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="space-y-4 p-5">
+                  <label className="block space-y-1.5 text-xs font-bold text-slate-800">
+                    <span>Pilih aspek yang akan dikosongkan</span>
+                    <select
+                      value={clearValuesAspectId}
+                      onChange={(event) => setClearValuesAspectId(event.target.value)}
+                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-200"
+                    >
+                      {ASPEK_LIST.map((aspect) => (
+                        <option key={aspect.id} value={aspect.id}>{aspect.nama}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
+                    Nilai aspek yang dipilih akan dikosongkan untuk {masterStudents.length} siswa di Triwulan {clearValuesTriwulan}. Aspek lain, data siswa, dan Triwulan lainnya tidak berubah.
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setClearValuesTriwulan(null)}
+                      className="rounded-md border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isFirebaseSyncing || masterStudents.length === 0}
+                      onClick={() => void handleClearQuarterAspect(clearValuesTriwulan, clearValuesAspectId)}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-rose-700 px-3 py-2 text-xs font-bold text-white hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {isFirebaseSyncing ? 'Menyimpan...' : 'Kosongkan Aspek'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* ========================================================= */}
           {/* 3. AREA KONTEN MASING-MASING HALAMAN                      */}
