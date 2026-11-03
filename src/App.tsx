@@ -80,13 +80,19 @@ import { PerbandinganTriwulan } from './components/PerbandinganTriwulan';
 import {
   db,
   firebaseConfigError,
-  ref,
-  set,
-  onValue,
-  remove,
   TeacherRecord,
   AppSettings
 } from './firebase';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  onSnapshot,
+  setDoc,
+  updateDoc
+} from 'firebase/firestore';
 import { useToast } from './components/Toast';
 import { readSheet } from 'read-excel-file/browser';
 import { strToU8, zipSync } from 'fflate';
@@ -1270,7 +1276,7 @@ export default function App() {
   const [isFirebaseSyncing, setIsFirebaseSyncing] = useState<boolean>(false);
   const [firebaseConnected, setFirebaseConnected] = useState<boolean>(db !== null);
 
-  // Teachers State (stored at Firebase node /teachers)
+  // Teachers State (stored in the Firestore /teachers collection)
   const [teachersList, setTeachersList] = useState<TeacherRecord[]>([]);
   const [teacherFormData, setTeacherFormData] = useState<Omit<TeacherRecord, 'id'>>({
     nama: '',
@@ -1283,24 +1289,8 @@ export default function App() {
   const [editingTeacherId, setEditingTeacherId] = useState<string | null>(null);
 
   // Master Database Multi-Quarter (T1, T2, T3, T4)
-  const [masterStudents, setMasterStudents] = useState<StudentRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem('rapor_master_multiquarter_v2');
-      if (saved) return normalizeStudentRecords(JSON.parse(saved));
-    } catch (err) {
-      console.warn('LocalStorage error loading masterStudents:', err);
-    }
-    return INITIAL_MASTER_STUDENTS;
-  });
-
-  // Sinkronisasi otomatis ke LocalStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem('rapor_master_multiquarter_v2', JSON.stringify(masterStudents));
-    } catch (err) {
-      console.warn('LocalStorage error saving masterStudents:', err);
-    }
-  }, [masterStudents]);
+  const [masterStudents, setMasterStudents] = useState<StudentRecord[]>([]);
+  const studentSeedStarted = useRef(false);
 
   // Derived dataSiswa untuk Triwulan Aktif (digunakan di 9 form penilaian & DBTW)
   const dataSiswa: SiswaData[] = useMemo(() => {
@@ -1354,7 +1344,7 @@ export default function App() {
     setMasterStudents(updated);
     saveStudentsToFirebase(
       updated,
-      `Deskripsi refleksi ${targetStudent?.nama || 'siswa'} berhasil disimpan ke Firebase Realtime Database.`
+      `Deskripsi refleksi ${targetStudent?.nama || 'siswa'} berhasil disimpan ke Cloud Firestore.`
     );
   };
 
@@ -1375,7 +1365,7 @@ export default function App() {
     setMasterStudents(updated);
     saveStudentsToFirebase(
       updated,
-      `Saran perkembangan ${targetStudent?.nama || 'siswa'} berhasil disimpan ke Firebase Realtime Database.`
+      `Saran perkembangan ${targetStudent?.nama || 'siswa'} berhasil disimpan ke Cloud Firestore.`
     );
   };
 
@@ -1454,38 +1444,47 @@ export default function App() {
     }
   });
 
-  // 1. SINKRONISASI REALTIME FIREBASE: /students
+  // 1. SINKRONISASI REALTIME FIRESTORE: /students
   useEffect(() => {
-    if (!db) {
-      setFirebaseConnected(false);
-      return;
-    }
-
-    const studentsRef = ref(db, 'students');
-    const unsubscribe = onValue(
+    const studentsRef = collection(db, 'students');
+    const unsubscribe = onSnapshot(
       studentsRef,
+      { includeMetadataChanges: true },
       (snapshot) => {
         setFirebaseConnected(true);
-        if (snapshot.exists()) {
-          const val = snapshot.val();
-          if (Array.isArray(val)) {
-            setMasterStudents(normalizeStudentRecords(val));
-          } else if (typeof val === 'object' && val !== null) {
-            if (val.__emptyDatabase === true) {
-              setMasterStudents([]);
-              return;
-            }
-            setMasterStudents(normalizeStudentRecords(Object.values(val)));
+        if (snapshot.empty && snapshot.metadata.fromCache) return;
+        if (!snapshot.empty) {
+          const students = snapshot.docs.map((studentDoc) => studentDoc.data() as StudentRecord);
+          setMasterStudents(normalizeStudentRecords(students));
+          try {
+            localStorage.removeItem('rapor_master_multiquarter_v2');
+          } catch (error) {
+            console.warn('Gagal menghapus salinan data siswa lokal:', error);
           }
-        } else {
-          // Inisialisasi awal ke Firebase jika masih kosong
-          set(studentsRef, INITIAL_MASTER_STUDENTS).catch((err: unknown) =>
-            console.warn('Firebase initial students set error:', err)
-          );
+          return;
         }
+
+        if (studentSeedStarted.current) return;
+        studentSeedStarted.current = true;
+        let initialStudents = INITIAL_MASTER_STUDENTS;
+        try {
+          const legacyData = localStorage.getItem('rapor_master_multiquarter_v2');
+          if (legacyData) initialStudents = normalizeStudentRecords(JSON.parse(legacyData));
+        } catch (error) {
+          console.warn('Gagal membaca data siswa lokal untuk migrasi:', error);
+        }
+        void saveStudentsToFirebase(initialStudents, 'Data awal siswa berhasil dimigrasikan ke Firestore.')
+          .then((saved) => {
+            if (!saved) return;
+            try {
+              localStorage.removeItem('rapor_master_multiquarter_v2');
+            } catch (error) {
+              console.warn('Gagal menghapus salinan data siswa lokal:', error);
+            }
+          });
       },
       (error) => {
-        console.warn('Firebase /students onValue error:', error);
+        console.warn('Firestore /students onSnapshot error:', error);
         setFirebaseConnected(false);
       }
     );
@@ -1493,60 +1492,47 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  // 2. SINKRONISASI REALTIME FIREBASE: /teachers
+  // 2. SINKRONISASI REALTIME FIRESTORE: /teachers
   useEffect(() => {
-    if (!db) return;
-
-    const teachersRef = ref(db, 'teachers');
-    const unsubscribe = onValue(
+    const teachersRef = collection(db, 'teachers');
+    const unsubscribe = onSnapshot(
       teachersRef,
+      { includeMetadataChanges: true },
       (snapshot) => {
         setFirebaseConnected(true);
-        if (snapshot.exists()) {
-          const val = snapshot.val();
-          const list: TeacherRecord[] = [];
-          if (typeof val === 'object' && val !== null) {
-            Object.keys(val).forEach((k) => {
-              list.push({ id: k, ...val[k] });
-            });
-          }
-          setTeachersList(list);
-        } else {
-          // Buat data guru default jika kosong
-          const defaultTeachers: Record<string, Omit<TeacherRecord, 'id'>> = {
-            teacher_1: {
-              nama: 'Yuliono Nurokhim, S.Pd',
-              tingkatKelas: '4',
-              namaKelas: 'Kelas IV (Fase B)',
-              username: 'guru4',
-              password: 'guru4password#',
-              niy: '89070107222028'
-            }
-          };
-          set(teachersRef, defaultTeachers).catch((err: unknown) =>
-            console.warn('Firebase initial teachers error:', err)
-          );
+        setTeachersList(snapshot.docs.map((teacherDoc) => ({
+          id: teacherDoc.id,
+          ...teacherDoc.data()
+        } as TeacherRecord)));
+        if (snapshot.empty && !snapshot.metadata.fromCache) {
+          void setDoc(doc(db, 'teachers', 'teacher_1'), {
+            nama: 'Yuliono Nurokhim, S.Pd',
+            tingkatKelas: '4',
+            namaKelas: 'Kelas IV (Fase B)',
+            username: 'guru4',
+            password: 'guru4password#',
+            niy: '89070107222028'
+          }, { merge: true }).catch((error: unknown) => console.warn('Firestore initial teacher error:', error));
         }
       },
       (error) => {
-        console.warn('Firebase /teachers onValue error:', error);
+        console.warn('Firestore /teachers onSnapshot error:', error);
+        setFirebaseConnected(false);
       }
     );
 
     return unsubscribe;
   }, []);
 
-  // 3. SINKRONISASI REALTIME FIREBASE: /app_settings
+  // 3. SINKRONISASI REALTIME FIRESTORE: /app_settings/current
   useEffect(() => {
-    if (!db) return;
-
-    const settingsRef = ref(db, 'app_settings');
-    const unsubscribe = onValue(
+    const settingsRef = doc(db, 'app_settings', 'current');
+    const unsubscribe = onSnapshot(
       settingsRef,
       (snapshot) => {
         setFirebaseConnected(true);
         if (snapshot.exists()) {
-          const val = snapshot.val();
+          const val = snapshot.data() as Partial<AppSettings>;
           setMetaRapor((prev) => ({
             ...prev,
             tanggalRaport: val.tanggalRaport || prev.tanggalRaport,
@@ -1575,7 +1561,8 @@ export default function App() {
         }
       },
       (error) => {
-        console.warn('Firebase /app_settings onValue error:', error);
+        console.warn('Firestore /app_settings onSnapshot error:', error);
+        setFirebaseConnected(false);
       }
     );
 
@@ -1602,31 +1589,43 @@ export default function App() {
     }
   }, [currentUser]);
 
-  // FUNGSI SIMPAN DATA SISWA KE FIREBASE DENGAN TOAST NOTIFICATION
+  // Simpan perbedaan daftar siswa sebagai operasi dokumen Firestore.
   const saveStudentsToFirebase = async (newStudents: StudentRecord[], customMsg?: string) => {
     const normalizedStudents = normalizeStudentRecords(newStudents);
-    if (!db) {
-      setMasterStudents(normalizedStudents);
-      toastInfo(
-        'Firebase Belum Tersedia',
-        'Perubahan siswa disimpan di browser ini. Lengkapi konfigurasi Firebase untuk menyinkronkan data antarperangkat.'
-      );
-      return true;
-    }
-
     setIsFirebaseSyncing(true);
     try {
-      const studentsRef = ref(db, 'students');
-      await set(studentsRef, normalizedStudents.length > 0 ? normalizedStudents : { __emptyDatabase: true });
+      const studentsRef = collection(db, 'students');
+      const snapshot = await getDocs(studentsRef);
+      const existingByNo = new Map(snapshot.docs.map((studentDoc) => [
+        Number(studentDoc.data().no),
+        studentDoc
+      ]));
+      const nextNumbers = new Set(normalizedStudents.map((student) => student.no));
+      const writes: Promise<unknown>[] = [];
+
+      for (const student of normalizedStudents) {
+        const existingDoc = existingByNo.get(student.no);
+        if (existingDoc) {
+          if (JSON.stringify(existingDoc.data()) !== JSON.stringify(student)) {
+            writes.push(updateDoc(existingDoc.ref, student));
+          }
+        } else {
+          writes.push(addDoc(studentsRef, student));
+        }
+      }
+      for (const [studentNo, studentDoc] of existingByNo) {
+        if (!nextNumbers.has(studentNo)) writes.push(deleteDoc(studentDoc.ref));
+      }
+      await Promise.all(writes);
       setMasterStudents(normalizedStudents);
       toastSuccess(
         'Data Siswa Berhasil Disimpan',
-        customMsg || 'Data penilaian siswa berhasil diperbarui ke Firebase Realtime Database.'
+        customMsg || 'Data penilaian siswa berhasil diperbarui ke Cloud Firestore.'
       );
       return true;
     } catch (err: any) {
       console.error('Gagal menyimpan siswa ke Firebase:', err);
-      toastError('Gagal Menyimpan Data Siswa', err?.message || 'Terjadi kesalahan jaringan Firebase.');
+      toastError('Gagal Menyimpan Data Siswa', err?.message || 'Terjadi kesalahan saat menyimpan ke Firestore.');
       return false;
     } finally {
       setIsFirebaseSyncing(false);
@@ -1660,27 +1659,24 @@ export default function App() {
     }
   };
 
-  // FUNGSI SIMPAN/UPDATE DATA GURU KE FIREBASE DENGAN TOAST NOTIFICATION
+  // FUNGSI SIMPAN/UPDATE DATA GURU KE FIRESTORE
   const handleSaveTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!teacherFormData.nama.trim() || !teacherFormData.username.trim() || !teacherFormData.password.trim()) {
       toastError('Form Tidak Lengkap', 'Nama, Username, dan Password guru wajib diisi!');
       return;
     }
-    if (!db) {
-      toastError('Firebase Belum Tersedia', 'Konfigurasi Firebase diperlukan untuk menyimpan data guru.');
-      return;
-    }
-
     setIsFirebaseSyncing(true);
     try {
-      const teacherId = editingTeacherId || `teacher_${Date.now()}`;
-      const teacherRef = ref(db, `teachers/${teacherId}`);
-      await set(teacherRef, teacherFormData);
+      if (editingTeacherId) {
+        await updateDoc(doc(db, 'teachers', editingTeacherId), teacherFormData);
+      } else {
+        await addDoc(collection(db, 'teachers'), teacherFormData);
+      }
 
       toastSuccess(
         editingTeacherId ? 'Data Guru Berhasil Diperbarui' : 'Data Guru Berhasil Ditambahkan',
-        `Akun guru "${teacherFormData.nama}" berhasil tersimpan ke Firebase node /teachers.`
+        `Akun guru "${teacherFormData.nama}" berhasil tersimpan ke Firestore.`
       );
 
       // Reset form
@@ -1695,23 +1691,18 @@ export default function App() {
       setEditingTeacherId(null);
     } catch (err: any) {
       console.error('Error saving teacher:', err);
-      toastError('Gagal Menyimpan Guru', err?.message || 'Gagal menyimpan ke Firebase Realtime Database.');
+      toastError('Gagal Menyimpan Guru', err?.message || 'Gagal menyimpan ke Firestore.');
     } finally {
       setIsFirebaseSyncing(false);
     }
   };
 
-  // FUNGSI HAPUS GURU DARI FIREBASE DENGAN TOAST NOTIFICATION
+  // FUNGSI HAPUS GURU DARI FIRESTORE
   const handleDeleteTeacher = async (id: string, name: string) => {
     if (!confirm(`Yakin ingin menghapus guru "${name}"?`)) return;
-    if (!db) {
-      toastError('Firebase Belum Tersedia', 'Konfigurasi Firebase diperlukan untuk menghapus data guru.');
-      return;
-    }
     setIsFirebaseSyncing(true);
     try {
-      const teacherRef = ref(db, `teachers/${id}`);
-      await remove(teacherRef);
+      await deleteDoc(doc(db, 'teachers', id));
       toastSuccess('Data Guru Berhasil Dihapus', `Data guru "${name}" telah dihapus dari Firebase.`);
     } catch (err: any) {
       console.error('Error deleting teacher:', err);
@@ -1721,15 +1712,11 @@ export default function App() {
     }
   };
 
-  // FUNGSI SIMPAN PERSONALISASI APLIKASI (APP SETTINGS) KE FIREBASE
+  // FUNGSI SIMPAN PERSONALISASI APLIKASI (APP SETTINGS) KE FIRESTORE
   const handleSaveAppSettings = async () => {
-    if (!db) {
-      toastError('Firebase Belum Tersedia', 'Konfigurasi Firebase diperlukan untuk menyimpan pengaturan ke semua perangkat.');
-      return;
-    }
     setIsFirebaseSyncing(true);
     try {
-      const settingsRef = ref(db, 'app_settings');
+      const settingsRef = doc(db, 'app_settings', 'current');
       const payload: AppSettings = {
         activeTriwulan,
         tempatRaport: metaRapor.tempatRaport,
@@ -1739,14 +1726,14 @@ export default function App() {
         guruKelasNama: metaRapor.guruKelas.nama,
         guruKelasNiy: metaRapor.guruKelas.niy
       };
-      await set(settingsRef, payload);
+      await setDoc(settingsRef, payload, { merge: true });
       toastSuccess(
         'Pengaturan Personalisasi Disimpan',
-        'Periode aktif, tanggal raport, dan data penandatangan berhasil disimpan ke Firebase /app_settings.'
+        'Periode aktif, tanggal raport, dan data penandatangan berhasil disimpan ke Firestore.'
       );
     } catch (err: any) {
       console.error('Error saving app settings:', err);
-      toastError('Gagal Menyimpan Pengaturan', err?.message || 'Gagal tersambung ke Firebase.');
+      toastError('Gagal Menyimpan Pengaturan', err?.message || 'Gagal tersambung ke Firestore.');
     } finally {
       setIsFirebaseSyncing(false);
     }
@@ -3298,13 +3285,13 @@ export default function App() {
               }`}
               title={
                 firebaseConnected
-                  ? 'Terhubung ke Firebase Realtime Database'
+                  ? 'Terhubung ke Cloud Firestore'
                   : firebaseConfigError || 'Jaringan Firebase terputus'
               }
             >
               <span className={`w-2 h-2 rounded-full ${firebaseConnected ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`} />
               <span className="hidden md:inline">
-                {firebaseConnected ? 'RTDB Aktif' : db ? 'Offline' : 'Firebase Belum Diatur'}
+                {firebaseConnected ? 'Firestore Aktif' : db ? 'Offline' : 'Firebase Belum Diatur'}
               </span>
             </div>
 
@@ -5089,13 +5076,13 @@ export default function App() {
                     </button>
 
                     <button
-                      onClick={() => saveStudentsToFirebase(masterStudents, 'Seluruh data siswa berhasil disinkronkan ke Firebase Realtime Database.')}
+                      onClick={() => saveStudentsToFirebase(masterStudents, 'Seluruh data siswa berhasil disinkronkan ke Cloud Firestore.')}
                       disabled={isFirebaseSyncing}
                       className="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-lg text-xs font-black flex items-center gap-1.5 shadow-md hover:shadow-lg cursor-pointer transition disabled:opacity-50"
-                      title="Simpan perubahan tabel data siswa ke Firebase Realtime Database"
+                      title="Simpan perubahan tabel data siswa ke Cloud Firestore"
                     >
                       <Save className="w-3.5 h-3.5" />
-                      <span>{isFirebaseSyncing ? 'Menyimpan...' : 'Simpan Data Siswa ke RTDB'}</span>
+                      <span>{isFirebaseSyncing ? 'Menyimpan...' : 'Simpan Data Siswa ke Firestore'}</span>
                     </button>
                     <button
                       onClick={() => handleDeleteStudents(selectedStudentNos)}
@@ -5494,7 +5481,7 @@ export default function App() {
                           Simpan Pengaturan Aplikasi (Admin)
                         </div>
                         <div className="text-[11px] text-amber-800">
-                          Sinkronkan periode, tanggal raport, dan data penandatangan ke Firebase node <code className="bg-amber-200 px-1 rounded font-bold">/app_settings</code>
+                          Sinkronkan periode, tanggal raport, dan data penandatangan ke dokumen Firestore <code className="bg-amber-200 px-1 rounded font-bold">app_settings/current</code>
                         </div>
                       </div>
                       <button
@@ -5503,7 +5490,7 @@ export default function App() {
                         className="px-4 py-2 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-black text-xs rounded-xl shadow flex items-center gap-2 cursor-pointer transition disabled:opacity-50"
                       >
                         <Save className="w-4 h-4" />
-                        <span>{isFirebaseSyncing ? 'Menyimpan...' : 'Simpan Personalisasi ke RTDB'}</span>
+                        <span>{isFirebaseSyncing ? 'Menyimpan...' : 'Simpan Personalisasi ke Firestore'}</span>
                       </button>
                     </div>
                   )}
