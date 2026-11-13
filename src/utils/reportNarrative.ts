@@ -270,11 +270,11 @@ export const generateDefaultSaran = (siswa: SiswaData, periode?: string): string
 
   if (suggestions.length === 0) {
     return `${opening}\n\n` +
-      `1. Pertahankan kebiasaan belajar yang sudah baik dan terus beri apresiasi atas setiap usaha Ananda.\n` +
+      `1. Pertahankan kebiasaan belajar yang sudah baik dan terus beri apresiasi atas setiap usaha Ananda.\n\n` +
       `2. Ajak Ananda mengeksplorasi minat baru agar rasa ingin tahunya tetap terjaga.\n\n${closing}`;
   }
 
-  return `${opening}\n\n${suggestions.join('\n')}\n\n${closing}`;
+  return `${opening}\n\n${suggestions.join('\n\n')}\n\n${closing}`;
 };
 
 /** Deskripsi yang tampil di rapor: pakai teks tersimpan bila ada, atau susun otomatis. */
