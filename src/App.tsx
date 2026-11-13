@@ -94,6 +94,7 @@ import {
   updateDoc
 } from 'firebase/firestore';
 import { useToast } from './components/Toast';
+import { AutoGrowTextarea } from './components/AutoGrowTextarea';
 import { readSheet } from 'read-excel-file/browser';
 import { strToU8, zipSync } from 'fflate';
 
@@ -2035,8 +2036,8 @@ export default function App() {
         >
           Buat otomatis
         </button>
-        <textarea
-          rows={2}
+        <AutoGrowTextarea
+          minRows={2}
           value={section.deskripsi || ''}
           readOnly={isReadOnly}
           onChange={(event) => updateStudentField(siswa.no, aspectId as keyof SiswaAssessmentRecord, 'deskripsi', event.target.value)}
@@ -2290,7 +2291,7 @@ export default function App() {
       <!-- REFLEKSI PERKEMBANGAN SISWA -->
       <div style="border: 1px solid #000; margin-bottom: 12px; background-color: #ffffff;">
         <div style="border-bottom: 1px solid #000; padding: 4px 8px; font-weight: bold; font-size: 11px; text-transform: uppercase; background-color: #ffffff; color: #000;">
-          Refleksi Perkembangan Siswa:
+          Refleksi
         </div>
         <div style="padding: 8px 10px; font-size: 11px; line-height: 1.5; color: #000; min-height: 45px;">
           ${splitReportText(studentDeskripsi).map((paragraph) => `<p class="report-text-paragraph">${escapeHtml(paragraph)}</p>`).join('')}
@@ -2300,7 +2301,7 @@ export default function App() {
       <!-- SARAN -->
       <div style="border: 1px solid #000; margin-bottom: 16px; background-color: #ffffff;">
         <div style="border-bottom: 1px solid #000; padding: 4px 8px; font-weight: bold; font-size: 11px; text-transform: uppercase; background-color: #ffffff; color: #000;">
-          Saran:
+          Saran
         </div>
         <div style="padding: 8px 10px; font-size: 11px; line-height: 1.5; color: #000; min-height: 45px;">
           ${splitReportText(studentSaran).map((paragraph) => `<p class="report-text-paragraph">${escapeHtml(paragraph)}</p>`).join('')}
@@ -8388,7 +8389,7 @@ export default function App() {
                 {/* 4. REFLEKSI PERKEMBANGAN SISWA */}
                 <div className="report-print-section border border-black mb-4 overflow-hidden bg-white">
                   <div className="report-print-section-heading border-b border-black px-3 py-1 font-bold text-xs uppercase flex items-center justify-between text-black bg-slate-50">
-                    <span>Refleksi Perkembangan Siswa:</span>
+                    <span>Refleksi</span>
                     <button
                       onClick={() => {
                         updateStudentDeskripsiRapor(selectedStudent.no, generateDefaultDeskripsi(selectedStudent));
@@ -8402,11 +8403,11 @@ export default function App() {
                     </button>
                   </div>
                   <div className="p-2.5 bg-white">
-                    <textarea
-                      rows={4}
+                    <AutoGrowTextarea
+                      minRows={4}
                       value={getReportDescription(selectedStudent)}
                       onChange={(e) => updateStudentDeskripsiRapor(selectedStudent.no, e.target.value)}
-                      className="w-full text-xs leading-relaxed text-black bg-transparent focus:bg-slate-50 rounded focus:outline-none resize-y border-none font-sans print:hidden"
+                      className="w-full text-xs leading-relaxed text-black bg-transparent focus:bg-slate-50 rounded focus:outline-none border-none font-sans print:hidden"
                       placeholder="Tuliskan refleksi capaian perkembangan siswa..."
                     />
                     {/* Tampilan teks statis saat dicetak */}
@@ -8421,7 +8422,7 @@ export default function App() {
                 {/* 5. SARAN */}
                 <div className="report-print-section border border-black mb-6 overflow-hidden bg-white">
                   <div className="report-print-section-heading border-b border-black px-3 py-1 font-bold text-xs uppercase flex items-center justify-between text-black bg-slate-50">
-                    <span>Saran:</span>
+                    <span>Saran</span>
                     <button
                       onClick={() => {
                         updateStudentSaranRapor(selectedStudent.no, generateDefaultSaran(selectedStudent));
@@ -8435,11 +8436,11 @@ export default function App() {
                     </button>
                   </div>
                   <div className="p-2.5 bg-white">
-                    <textarea
-                      rows={5}
+                    <AutoGrowTextarea
+                      minRows={5}
                       value={selectedStudent.saranRapor ?? generateDefaultSaran(selectedStudent)}
                       onChange={(e) => updateStudentSaranRapor(selectedStudent.no, e.target.value)}
-                      className="w-full text-xs leading-relaxed text-black bg-transparent focus:bg-slate-50 rounded focus:outline-none resize-y border-none font-sans print:hidden"
+                      className="w-full text-xs leading-relaxed text-black bg-transparent focus:bg-slate-50 rounded focus:outline-none border-none font-sans print:hidden"
                       placeholder="Tuliskan saran tindak lanjut bagi siswa..."
                     />
                     {/* Tampilan teks statis saat dicetak */}
