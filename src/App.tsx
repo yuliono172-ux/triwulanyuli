@@ -1816,10 +1816,10 @@ export default function App() {
     }
   });
 
-  // State Dialog Unduh Dokumen (Semua Rapor vs Satu Rapor, PDF vs DOCX, Pilihan Lokasi)
+  // State Dialog Unduh Dokumen (Semua Rapor vs Satu Rapor, PDF vs DOC, Pilihan Lokasi)
   const [showDownloadModal, setShowDownloadModal] = useState<boolean>(false);
   const [downloadScope, setDownloadScope] = useState<'single' | 'all'>('single');
-  const [downloadFormat, setDownloadFormat] = useState<'pdf' | 'docx'>('pdf');
+  const [downloadFormat, setDownloadFormat] = useState<'pdf' | 'doc'>('pdf');
   const [saveLocationMode, setSaveLocationMode] = useState<'picker' | 'direct'>('picker');
   const [isProcessingExport, setIsProcessingExport] = useState<boolean>(false);
 
@@ -2521,8 +2521,11 @@ export default function App() {
 </html>`;
   };
 
-  // Generator File Microsoft Word DOCX (.docx) Resmi Mandiri
-  const generateReportDocxBlob = (
+  // Generator File Microsoft Word (.doc) Resmi Mandiri.
+  // Catatan: berkas ini adalah dokumen Word berformat HTML (bukan paket OOXML .docx),
+  // sehingga harus disimpan dengan ekstensi .doc. Jika disimpan sebagai .docx,
+  // Microsoft Word akan menolak membukanya ("file appears to be corrupted").
+  const generateReportDocBlob = (
     students: SiswaData[],
     options?: {
       fontFamily?: string;
@@ -2535,6 +2538,23 @@ export default function App() {
   ): Blob => {
     const chosenFontKey = options?.fontFamily || reportFontFamily;
     const fontConf = FONT_OPTIONS.find((f) => f.id === chosenFontKey) || FONT_OPTIONS[0];
+    const pSize = options?.paperSize || paperSize;
+    const pOrient = options?.paperOrientation || paperOrientation;
+    const pMargin = options?.paperMargin || paperMargin;
+    const sizeMap: Record<string, string> = {
+      A4: '210mm 297mm',
+      F4: '215mm 330mm',
+      Letter: '216mm 279mm',
+      Legal: '216mm 356mm'
+    };
+    const marginMap: Record<string, string> = {
+      normal: '8mm 10mm 8mm 10mm',
+      narrow: '4mm 6mm 4mm 6mm',
+      wide: '14mm 16mm 14mm 16mm'
+    };
+    const baseSize = (sizeMap[pSize] || sizeMap.A4).split(' ');
+    const pageSize = pOrient === 'landscape' ? `${baseSize[1]} ${baseSize[0]}` : `${baseSize[0]} ${baseSize[1]}`;
+    const pageMargin = marginMap[pMargin] || marginMap.normal;
 
     const studentSections = students
       .map((student, idx) => {
@@ -2565,6 +2585,10 @@ export default function App() {
             xmlns='http://www.w3.org/TR/REC-html40'>
       <head>
         <meta charset='utf-8'>
+        <meta http-equiv='Content-Type' content='text/html; charset=utf-8'>
+        <meta name='ProgId' content='Word.Document'>
+        <meta name='Generator' content='Microsoft Word 15'>
+        <meta name='Originator' content='Microsoft Word 15'>
         <title>Rapor Siswa SD Khalimul Khasan</title>
         <!--[if gte mso 9]>
         <xml>
@@ -2577,8 +2601,9 @@ export default function App() {
         <![endif]-->
         <style>
           @page WordSection {
-            size: 595.3pt 841.9pt; /* A4 */
-            margin: 28.3pt 28.3pt 28.3pt 28.3pt;
+            size: ${pageSize};
+            margin: ${pageMargin};
+            mso-page-orientation: ${pOrient};
             mso-header-margin: 35.4pt;
             mso-footer-margin: 35.4pt;
             mso-paper-source: 0;
@@ -2608,7 +2633,7 @@ export default function App() {
     `;
 
     return new Blob(['\ufeff' + wordDocHtml], {
-      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document;charset=utf-8'
+      type: 'application/msword;charset=utf-8'
     });
   };
 
@@ -2884,7 +2909,7 @@ export default function App() {
     executeIframePrint(printHtml);
   };
 
-  // Eksekutor Unduh Dokumen dari Modal (Satu / Seluruh Siswa, DOCX / PDF, Pilih Lokasi)
+  // Eksekutor Unduh Dokumen dari Modal (Satu / Seluruh Siswa, DOC / PDF, Pilih Lokasi)
   const handleExecuteDownload = async (useLocationPicker: boolean = false) => {
     setIsProcessingExport(true);
     setPrintStatus('Mempersiapkan dokumen untuk diunduh...');
@@ -2896,8 +2921,8 @@ export default function App() {
         ? `Rapor_Seluruh_Siswa_Kelas_IV_${activeTriwulan}`
         : `Rapor_${selectedStudent.nama.replace(/\s+/g, '_')}_${selectedStudent.nis}_${activeTriwulan}`;
 
-      if (downloadFormat === 'docx') {
-        const docxBlob = generateReportDocxBlob(studentsToExport, {
+      if (downloadFormat === 'doc') {
+        const docBlob = generateReportDocBlob(studentsToExport, {
           fontFamily: reportFontFamily,
           fontSize: reportFontSize,
           themeColor: tableThemeColor,
@@ -2905,17 +2930,18 @@ export default function App() {
           paperOrientation,
           paperMargin
         });
-        const filename = `${baseName}.docx`;
+        const filename = `${baseName}.doc`;
         await handleSaveDocumentWithLocation(
-          docxBlob,
+          docBlob,
           filename,
-          'docx',
-          'Microsoft Word Document (.docx)',
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'doc',
+          'Microsoft Word Document (.doc)',
+          'application/msword',
           useLocationPicker
         );
       } else {
-        // PDF Document Format
+        // PDF dibuat melalui dialog cetak browser ("Simpan sebagai PDF")
+        // agar menghasilkan berkas PDF yang benar-benar valid.
         const pdfHtml = generateMultiReportHTML(studentsToExport, {
           fontFamily: reportFontFamily,
           fontSize: reportFontSize,
@@ -2927,16 +2953,9 @@ export default function App() {
           scale: 100,
           autoPrint: false
         });
-        const filename = `${baseName}.pdf`;
-        const pdfBlob = new Blob([pdfHtml], { type: 'application/pdf;charset=utf-8' });
-        await handleSaveDocumentWithLocation(
-          pdfBlob,
-          filename,
-          'pdf',
-          'PDF Document (.pdf)',
-          'application/pdf',
-          useLocationPicker
-        );
+        executeIframePrint(pdfHtml);
+        setPrintStatus('Pada dialog cetak, pilih "Simpan sebagai PDF" untuk menyimpan berkas.');
+        setTimeout(() => setPrintStatus(null), 8000);
       }
 
       setShowDownloadModal(false);
@@ -6407,7 +6426,7 @@ export default function App() {
               )}
 
               {/* ======================================================== */}
-              {/* 2. DIALOG UNDUH DOKUMEN RAPOR (PILIHAN SISWA, DOCX/PDF, LOKASI) */}
+              {/* 2. DIALOG UNDUH DOKUMEN RAPOR (PILIHAN SISWA, DOC/PDF, LOKASI) */}
               {/* ======================================================== */}
               {showDownloadModal && (
                 <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 sm:p-4 backdrop-blur-xs print:hidden overflow-y-auto">
@@ -6505,26 +6524,26 @@ export default function App() {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {/* OPSI DOCX / WORD */}
+                          {/* OPSI DOC / WORD */}
                           <label className={`flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition ${
-                            downloadFormat === 'docx'
+                            downloadFormat === 'doc'
                               ? 'border-blue-600 bg-blue-50 text-blue-950 font-bold shadow-xs'
                               : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700'
                           }`}>
                             <input
                               type="radio"
                               name="downloadFormat"
-                              checked={downloadFormat === 'docx'}
-                              onChange={() => setDownloadFormat('docx')}
+                              checked={downloadFormat === 'doc'}
+                              onChange={() => setDownloadFormat('doc')}
                               className="mt-0.5 text-blue-600"
                             />
                             <div>
                               <div className="font-extrabold text-xs flex items-center gap-1.5">
-                                <span className="px-1.5 py-0.5 bg-blue-700 text-white rounded text-[10px] font-mono">DOCX</span>
-                                <span>Microsoft Word (.docx)</span>
+                                <span className="px-1.5 py-0.5 bg-blue-700 text-white rounded text-[10px] font-mono">DOC</span>
+                                <span>Microsoft Word (.doc)</span>
                               </div>
                               <div className="text-[11px] text-slate-600 mt-1 font-normal leading-relaxed">
-                                Format dokumen Word yang dapat diedit langsung. Tabel, border, warna dan tanda tangan 100% presisi.
+                                Dokumen Word yang dapat dibuka dan diedit langsung. Tabel, border, warna, dan tanda tangan tetap rapi.
                               </div>
                             </div>
                           </label>
@@ -6548,7 +6567,7 @@ export default function App() {
                                 <span>Dokumen PDF Resmi (.pdf)</span>
                               </div>
                               <div className="text-[11px] text-slate-600 mt-1 font-normal leading-relaxed">
-                                Format dokumen baku siap cetak dan arsip digital resmi sekolah tanpa perubahan tata letak.
+                                PDF dibuat melalui dialog cetak browser — pilih "Simpan sebagai PDF".
                               </div>
                             </div>
                           </label>
@@ -6559,15 +6578,22 @@ export default function App() {
                       <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
                         <label className="font-black text-slate-900 uppercase tracking-wider block flex items-center gap-1.5">
                           <span className="w-5 h-5 rounded-full bg-blue-600 text-white inline-flex items-center justify-center text-[11px] font-bold">3</span>
-                          Pilihan Lokasi Penyimpanan Dokumen di Komputer:
+                          {downloadFormat === 'doc' ? 'Pilihan Lokasi Penyimpanan Dokumen di Komputer:' : 'Penyimpanan Berkas PDF:'}
                         </label>
 
                         <div className="p-3 bg-white rounded-xl border border-blue-200 space-y-2">
-                          <p className="text-slate-700 text-xs leading-relaxed">
-                            💡 Anda dapat memilih folder penyimpanan sendiri di komputer (Desktop, Documents, Flashdisk, dsb.) menggunakan tombol <strong>"Pilih Folder & Simpan"</strong>, atau mengunduh otomatis ke folder Download browser Anda.
-                          </p>
+                          {downloadFormat === 'doc' ? (
+                            <p className="text-slate-700 text-xs leading-relaxed">
+                              💡 Anda dapat memilih folder penyimpanan sendiri di komputer (Desktop, Documents, Flashdisk, dsb.) menggunakan tombol <strong>"Pilih Folder & Simpan"</strong>, atau mengunduh otomatis ke folder Download browser Anda.
+                            </p>
+                          ) : (
+                            <p className="text-slate-700 text-xs leading-relaxed">
+                              💡 PDF dibuat melalui dialog cetak browser. Setelah menekan tombol di bawah, pilih <strong>"Simpan sebagai PDF"</strong> lalu tentukan folder penyimpanan.
+                            </p>
+                          )}
                           <div className="text-[11px] text-slate-500 font-mono bg-slate-100 p-2 rounded-lg truncate">
-                            Nama Berkas: {downloadScope === 'all'
+                            {downloadFormat === 'doc' ? 'Nama Berkas: ' : 'Nama berkas saran: '}
+                            {downloadScope === 'all'
                               ? `Rapor_Seluruh_Siswa_Kelas_IV_${activeTriwulan}.${downloadFormat}`
                               : `Rapor_${selectedStudent.nama.replace(/\s+/g, '_')}_${selectedStudent.nis}_${activeTriwulan}.${downloadFormat}`}
                           </div>
@@ -6585,25 +6611,38 @@ export default function App() {
                       </button>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        {/* Opsi 1: Unduh Cepat Otomatis */}
-                        <button
-                          disabled={isProcessingExport}
-                          onClick={() => handleExecuteDownload(false)}
-                          className="px-3.5 py-2 bg-slate-700 hover:bg-slate-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer"
-                          title="Simpan langsung ke folder Download browser"
-                        >
-                          <Download className="w-4 h-4" /> Unduh Cepat
-                        </button>
+                        {downloadFormat === 'doc' ? (
+                          <>
+                            {/* Opsi 1: Unduh Cepat Otomatis */}
+                            <button
+                              disabled={isProcessingExport}
+                              onClick={() => handleExecuteDownload(false)}
+                              className="px-3.5 py-2 bg-slate-700 hover:bg-slate-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer"
+                              title="Simpan langsung ke folder Download browser"
+                            >
+                              <Download className="w-4 h-4" /> Unduh Cepat
+                            </button>
 
-                        {/* Opsi 2: Memilih Lokasi Penyimpanan (Save As Folder Picker) */}
-                        <button
-                          disabled={isProcessingExport}
-                          onClick={() => handleExecuteDownload(true)}
-                          className="px-5 py-2 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white rounded-xl text-xs font-black flex items-center gap-2 shadow-md hover:shadow-lg transition cursor-pointer"
-                          title="Buka dialog pemilihan folder di sistem operasi komputer Anda"
-                        >
-                          <FolderOpen className="w-4 h-4" /> Pilih Folder & Simpan
-                        </button>
+                            {/* Opsi 2: Memilih Lokasi Penyimpanan (Save As Folder Picker) */}
+                            <button
+                              disabled={isProcessingExport}
+                              onClick={() => handleExecuteDownload(true)}
+                              className="px-5 py-2 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white rounded-xl text-xs font-black flex items-center gap-2 shadow-md hover:shadow-lg transition cursor-pointer"
+                              title="Buka dialog pemilihan folder di sistem operasi komputer Anda"
+                            >
+                              <FolderOpen className="w-4 h-4" /> Pilih Folder & Simpan
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            disabled={isProcessingExport}
+                            onClick={() => handleExecuteDownload(false)}
+                            className="px-5 py-2 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white rounded-xl text-xs font-black flex items-center gap-2 shadow-md hover:shadow-lg transition cursor-pointer"
+                            title="Buka dialog cetak untuk menyimpan sebagai PDF"
+                          >
+                            <Printer className="w-4 h-4" /> Buka Dialog Cetak PDF
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
