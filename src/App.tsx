@@ -95,6 +95,14 @@ import {
 } from 'firebase/firestore';
 import { useToast } from './components/Toast';
 import { AutoGrowTextarea } from './components/AutoGrowTextarea';
+import {
+  generateAspectDescription,
+  generateDefaultDeskripsi,
+  generateDefaultSaran,
+  getReportDescription,
+  getReportSaran,
+  splitReportText
+} from './utils/reportNarrative';
 import { readSheet } from 'read-excel-file/browser';
 import { strToU8, zipSync } from 'fflate';
 
@@ -507,101 +515,10 @@ const getAspectGrade = (siswa: SiswaData, aspectId: string): string => {
   return 'Defisit';
 };
 
-const formatStudentName = (name: string) =>
-  name
-    .trim()
-    .toLocaleLowerCase('id-ID')
-    .replace(/(^|[\s'-])\p{L}/gu, (letter) => letter.toLocaleUpperCase('id-ID'));
-
-const generateAspectDescription = (
-  studentName: string,
-  aspectId: string,
-  section: Record<string, string>
-): string => {
-  const aspect = ASPEK_LIST.find((item) => item.id === aspectId);
-  if (!aspect) return '';
-
-  const ratedIndicators = aspect.indikatorList
-    .map((indicator) => ({ ...indicator, grade: section[indicator.key] }))
-    .filter((indicator) => PILIHAN_PREDIKAT.includes(indicator.grade));
-  if (ratedIndicators.length === 0) return '';
-
-  const name = formatStudentName(studentName);
-  const clauses: string[] = [];
-  const strong = ratedIndicators.filter(({ grade }) => grade === 'Exceptional' || grade === 'A');
-  const developing = ratedIndicators.filter(({ grade }) => grade === 'B');
-  const support = ratedIndicators.filter(({ grade }) => grade === 'C' || grade === 'Defisit');
-  const describeIndicators = (indicators: typeof ratedIndicators) =>
-    indicators.map(({ nama, grade }) => `${nama} (${grade})`).join(', ');
-
-  if (strong.length > 0) {
-    clauses.push(`menunjukkan capaian yang baik pada ${describeIndicators(strong)}`);
-  }
-  if (developing.length > 0) {
-    clauses.push(`terus mengembangkan kemampuan pada ${describeIndicators(developing)}`);
-  }
-  if (support.length > 0) {
-    clauses.push(`masih memerlukan latihan dan pendampingan bertahap pada ${describeIndicators(support)}`);
-  }
-
-  return `Pada aspek ${aspect.nama}, Ananda ${name} ${clauses.join('; ')}.`;
+const periodLabel = (quarter: TriwulanKey) => {
+  const option = TRIWULAN_OPTIONS.find((item) => item.id === quarter);
+  return option ? `Triwulan ${option.roman}` : 'periode ini';
 };
-
-const getAspectDescriptions = (siswa: SiswaData): string[] =>
-  ASPEK_LIST.map((aspect) => {
-    const section = (siswa[aspect.id as keyof SiswaData] as Record<string, string> | undefined) || {};
-    return section.deskripsi?.trim() || generateAspectDescription(siswa.nama, aspect.id, section);
-  }).filter(Boolean);
-
-const generateDefaultDeskripsi = (siswa: SiswaData): string => {
-  const aspectDescriptions = getAspectDescriptions(siswa);
-  const introduction = `Pada periode penilaian ini, Ananda ${formatStudentName(siswa.nama)} menunjukkan perkembangan berdasarkan indikator yang telah dinilai.`;
-
-  return aspectDescriptions.length > 0
-    ? `${introduction}\n\n${aspectDescriptions.join('\n\n')}`
-    : `${introduction}\n\nBelum ada nilai indikator yang dapat digunakan untuk menyusun deskripsi aspek.`;
-};
-
-const getReportDescription = (siswa: SiswaData): string => {
-  const savedDescription = siswa.deskripsiRapor?.trim();
-  const aspectDescriptions = getAspectDescriptions(siswa);
-  if (!savedDescription) return generateDefaultDeskripsi(siswa);
-
-  const missingAspectDescriptions = aspectDescriptions.filter((description) => !savedDescription.includes(description));
-  return missingAspectDescriptions.length > 0
-    ? `${savedDescription}\n\nRincian capaian per aspek:\n\n${missingAspectDescriptions.join('\n\n')}`
-    : savedDescription;
-};
-
-const generateDefaultSaran = (siswa: SiswaData): string => {
-  const kelemahan: { nama: string; saran: string }[] = [];
-  let assessedAspectCount = 0;
-
-  ASPEK_LIST.forEach((asp) => {
-    const grade = getAspectGrade(siswa, asp.id);
-    if (grade !== '-') assessedAspectCount += 1;
-    if (grade === 'Defisit' || grade === 'C') {
-      kelemahan.push({ nama: asp.nama, saran: asp.saranKelemahan });
-    }
-  });
-
-  if (assessedAspectCount === 0) {
-    return `Belum ada nilai indikator yang dapat digunakan untuk menyusun saran perkembangan Ananda ${siswa.nama}.`;
-  }
-
-  if (kelemahan.length === 0) {
-    return `Ananda ${siswa.nama} telah menunjukkan perkembangan yang baik pada aspek-aspek yang dinilai.\n\nSaran Pengembangan:\nPertahankan semangat belajar dan karakter positif, serta terus asah potensi kepemimpinan, daya nalar kritis, dan kreativitas diri.`;
-  }
-
-  const saranList = kelemahan
-    .map((k, idx) => `${idx + 1}. Aspek ${k.nama}:\n   ${k.saran}`)
-    .join('\n\n');
-
-  return `Berdasarkan hasil evaluasi capaian perkembangan, berikut saran pembimbingan dan tindak lanjut prioritas berdasarkan aspek yang perlu ditingkatkan:\n\n${saranList}\n\n*Catatan Kolaborasi: Disarankan adanya komunikasi aktif dan kerjasama pendampingan yang berkesinambungan antara pihak sekolah dan orang tua di rumah agar pembiasaan positif di atas dapat tercapai secara maksimal.`;
-};
-
-const splitReportText = (text: string) =>
-  text.split(/\r?\n\s*\r?\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
 
 const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (character) => ({
@@ -2120,8 +2037,8 @@ export default function App() {
       colorMode?: 'color' | 'grayscale';
     }
   ) => {
-    const studentDeskripsi = getReportDescription(student);
-    const studentSaran = student.saranRapor ?? generateDefaultSaran(student);
+    const studentDeskripsi = getReportDescription(student, periodLabel(reportTriwulan));
+    const studentSaran = getReportSaran(student, periodLabel(reportTriwulan));
 
     const chosenThemeKey = options?.themeColor || tableThemeColor;
     const themeConf = TABLE_THEMES[chosenThemeKey] || TABLE_THEMES.default;
@@ -8392,7 +8309,7 @@ export default function App() {
                     <span>Refleksi</span>
                     <button
                       onClick={() => {
-                        updateStudentDeskripsiRapor(selectedStudent.no, generateDefaultDeskripsi(selectedStudent));
+                        updateStudentDeskripsiRapor(selectedStudent.no, generateDefaultDeskripsi(selectedStudent, periodLabel(activeTriwulan)));
                         setPrintStatus('Deskripsi berhasil diatur ulang!');
                         setTimeout(() => setPrintStatus(null), 3000);
                       }}
@@ -8405,14 +8322,14 @@ export default function App() {
                   <div className="p-2.5 bg-white">
                     <AutoGrowTextarea
                       minRows={4}
-                      value={getReportDescription(selectedStudent)}
+                      value={getReportDescription(selectedStudent, periodLabel(activeTriwulan))}
                       onChange={(e) => updateStudentDeskripsiRapor(selectedStudent.no, e.target.value)}
                       className="w-full text-xs leading-relaxed text-black bg-transparent focus:bg-slate-50 rounded focus:outline-none border-none font-sans print:hidden"
                       placeholder="Tuliskan refleksi capaian perkembangan siswa..."
                     />
                     {/* Tampilan teks statis saat dicetak */}
                     <div className="hidden print:block text-xs leading-relaxed">
-                      {splitReportText(getReportDescription(selectedStudent)).map((paragraph, index) => (
+                      {splitReportText(getReportDescription(selectedStudent, periodLabel(activeTriwulan))).map((paragraph, index) => (
                         <p key={`refleksi-${index}`} className="report-text-paragraph">{paragraph}</p>
                       ))}
                     </div>
@@ -8425,7 +8342,7 @@ export default function App() {
                     <span>Saran</span>
                     <button
                       onClick={() => {
-                        updateStudentSaranRapor(selectedStudent.no, generateDefaultSaran(selectedStudent));
+                        updateStudentSaranRapor(selectedStudent.no, generateDefaultSaran(selectedStudent, periodLabel(activeTriwulan)));
                         setPrintStatus('Saran berhasil diatur ulang!');
                         setTimeout(() => setPrintStatus(null), 3000);
                       }}
@@ -8438,14 +8355,14 @@ export default function App() {
                   <div className="p-2.5 bg-white">
                     <AutoGrowTextarea
                       minRows={5}
-                      value={selectedStudent.saranRapor ?? generateDefaultSaran(selectedStudent)}
+                      value={getReportSaran(selectedStudent, periodLabel(activeTriwulan))}
                       onChange={(e) => updateStudentSaranRapor(selectedStudent.no, e.target.value)}
                       className="w-full text-xs leading-relaxed text-black bg-transparent focus:bg-slate-50 rounded focus:outline-none border-none font-sans print:hidden"
                       placeholder="Tuliskan saran tindak lanjut bagi siswa..."
                     />
                     {/* Tampilan teks statis saat dicetak */}
                     <div className="hidden print:block text-xs leading-relaxed">
-                      {splitReportText(selectedStudent.saranRapor ?? generateDefaultSaran(selectedStudent)).map((paragraph, index) => (
+                      {splitReportText(getReportSaran(selectedStudent, periodLabel(activeTriwulan))).map((paragraph, index) => (
                         <p key={`saran-${index}`} className="report-text-paragraph">{paragraph}</p>
                       ))}
                     </div>
