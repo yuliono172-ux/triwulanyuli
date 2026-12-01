@@ -94,6 +94,15 @@ import {
   updateDoc
 } from 'firebase/firestore';
 import { useToast } from './components/Toast';
+import { AutoGrowTextarea } from './components/AutoGrowTextarea';
+import {
+  generateAspectDescription,
+  generateDefaultDeskripsi,
+  generateDefaultSaran,
+  getReportDescription,
+  getReportSaran,
+  splitReportText
+} from './utils/reportNarrative';
 import { readSheet } from 'read-excel-file/browser';
 import { strToU8, zipSync } from 'fflate';
 
@@ -506,101 +515,10 @@ const getAspectGrade = (siswa: SiswaData, aspectId: string): string => {
   return 'Defisit';
 };
 
-const formatStudentName = (name: string) =>
-  name
-    .trim()
-    .toLocaleLowerCase('id-ID')
-    .replace(/(^|[\s'-])\p{L}/gu, (letter) => letter.toLocaleUpperCase('id-ID'));
-
-const generateAspectDescription = (
-  studentName: string,
-  aspectId: string,
-  section: Record<string, string>
-): string => {
-  const aspect = ASPEK_LIST.find((item) => item.id === aspectId);
-  if (!aspect) return '';
-
-  const ratedIndicators = aspect.indikatorList
-    .map((indicator) => ({ ...indicator, grade: section[indicator.key] }))
-    .filter((indicator) => PILIHAN_PREDIKAT.includes(indicator.grade));
-  if (ratedIndicators.length === 0) return '';
-
-  const name = formatStudentName(studentName);
-  const clauses: string[] = [];
-  const strong = ratedIndicators.filter(({ grade }) => grade === 'Exceptional' || grade === 'A');
-  const developing = ratedIndicators.filter(({ grade }) => grade === 'B');
-  const support = ratedIndicators.filter(({ grade }) => grade === 'C' || grade === 'Defisit');
-  const describeIndicators = (indicators: typeof ratedIndicators) =>
-    indicators.map(({ nama, grade }) => `${nama} (${grade})`).join(', ');
-
-  if (strong.length > 0) {
-    clauses.push(`menunjukkan capaian yang baik pada ${describeIndicators(strong)}`);
-  }
-  if (developing.length > 0) {
-    clauses.push(`terus mengembangkan kemampuan pada ${describeIndicators(developing)}`);
-  }
-  if (support.length > 0) {
-    clauses.push(`masih memerlukan latihan dan pendampingan bertahap pada ${describeIndicators(support)}`);
-  }
-
-  return `Pada aspek ${aspect.nama}, Ananda ${name} ${clauses.join('; ')}.`;
+const periodLabel = (quarter: TriwulanKey) => {
+  const option = TRIWULAN_OPTIONS.find((item) => item.id === quarter);
+  return option ? `Triwulan ${option.roman}` : 'periode ini';
 };
-
-const getAspectDescriptions = (siswa: SiswaData): string[] =>
-  ASPEK_LIST.map((aspect) => {
-    const section = (siswa[aspect.id as keyof SiswaData] as Record<string, string> | undefined) || {};
-    return section.deskripsi?.trim() || generateAspectDescription(siswa.nama, aspect.id, section);
-  }).filter(Boolean);
-
-const generateDefaultDeskripsi = (siswa: SiswaData): string => {
-  const aspectDescriptions = getAspectDescriptions(siswa);
-  const introduction = `Pada periode penilaian ini, Ananda ${formatStudentName(siswa.nama)} menunjukkan perkembangan berdasarkan indikator yang telah dinilai.`;
-
-  return aspectDescriptions.length > 0
-    ? `${introduction}\n\n${aspectDescriptions.join('\n\n')}`
-    : `${introduction}\n\nBelum ada nilai indikator yang dapat digunakan untuk menyusun deskripsi aspek.`;
-};
-
-const getReportDescription = (siswa: SiswaData): string => {
-  const savedDescription = siswa.deskripsiRapor?.trim();
-  const aspectDescriptions = getAspectDescriptions(siswa);
-  if (!savedDescription) return generateDefaultDeskripsi(siswa);
-
-  const missingAspectDescriptions = aspectDescriptions.filter((description) => !savedDescription.includes(description));
-  return missingAspectDescriptions.length > 0
-    ? `${savedDescription}\n\nRincian capaian per aspek:\n\n${missingAspectDescriptions.join('\n\n')}`
-    : savedDescription;
-};
-
-const generateDefaultSaran = (siswa: SiswaData): string => {
-  const kelemahan: { nama: string; saran: string }[] = [];
-  let assessedAspectCount = 0;
-
-  ASPEK_LIST.forEach((asp) => {
-    const grade = getAspectGrade(siswa, asp.id);
-    if (grade !== '-') assessedAspectCount += 1;
-    if (grade === 'Defisit' || grade === 'C') {
-      kelemahan.push({ nama: asp.nama, saran: asp.saranKelemahan });
-    }
-  });
-
-  if (assessedAspectCount === 0) {
-    return `Belum ada nilai indikator yang dapat digunakan untuk menyusun saran perkembangan Ananda ${siswa.nama}.`;
-  }
-
-  if (kelemahan.length === 0) {
-    return `Ananda ${siswa.nama} telah menunjukkan perkembangan yang baik pada aspek-aspek yang dinilai.\n\nSaran Pengembangan:\nPertahankan semangat belajar dan karakter positif, serta terus asah potensi kepemimpinan, daya nalar kritis, dan kreativitas diri.`;
-  }
-
-  const saranList = kelemahan
-    .map((k, idx) => `${idx + 1}. Aspek ${k.nama}:\n   ${k.saran}`)
-    .join('\n\n');
-
-  return `Berdasarkan hasil evaluasi capaian perkembangan, berikut saran pembimbingan dan tindak lanjut prioritas berdasarkan aspek yang perlu ditingkatkan:\n\n${saranList}\n\n*Catatan Kolaborasi: Disarankan adanya komunikasi aktif dan kerjasama pendampingan yang berkesinambungan antara pihak sekolah dan orang tua di rumah agar pembiasaan positif di atas dapat tercapai secara maksimal.`;
-};
-
-const splitReportText = (text: string) =>
-  text.split(/\r?\n\s*\r?\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
 
 const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (character) => ({
@@ -1898,10 +1816,10 @@ export default function App() {
     }
   });
 
-  // State Dialog Unduh Dokumen (Semua Rapor vs Satu Rapor, PDF vs DOCX, Pilihan Lokasi)
+  // State Dialog Unduh Dokumen (Semua Rapor vs Satu Rapor, PDF vs DOC, Pilihan Lokasi)
   const [showDownloadModal, setShowDownloadModal] = useState<boolean>(false);
   const [downloadScope, setDownloadScope] = useState<'single' | 'all'>('single');
-  const [downloadFormat, setDownloadFormat] = useState<'pdf' | 'docx'>('pdf');
+  const [downloadFormat, setDownloadFormat] = useState<'pdf' | 'doc'>('pdf');
   const [saveLocationMode, setSaveLocationMode] = useState<'picker' | 'direct'>('picker');
   const [isProcessingExport, setIsProcessingExport] = useState<boolean>(false);
 
@@ -2035,8 +1953,8 @@ export default function App() {
         >
           Buat otomatis
         </button>
-        <textarea
-          rows={2}
+        <AutoGrowTextarea
+          minRows={2}
           value={section.deskripsi || ''}
           readOnly={isReadOnly}
           onChange={(event) => updateStudentField(siswa.no, aspectId as keyof SiswaAssessmentRecord, 'deskripsi', event.target.value)}
@@ -2119,8 +2037,8 @@ export default function App() {
       colorMode?: 'color' | 'grayscale';
     }
   ) => {
-    const studentDeskripsi = getReportDescription(student);
-    const studentSaran = student.saranRapor ?? generateDefaultSaran(student);
+    const studentDeskripsi = getReportDescription(student, periodLabel(reportTriwulan));
+    const studentSaran = getReportSaran(student, periodLabel(reportTriwulan));
 
     const chosenThemeKey = options?.themeColor || tableThemeColor;
     const themeConf = TABLE_THEMES[chosenThemeKey] || TABLE_THEMES.default;
@@ -2290,7 +2208,7 @@ export default function App() {
       <!-- REFLEKSI PERKEMBANGAN SISWA -->
       <div style="border: 1px solid #000; margin-bottom: 12px; background-color: #ffffff;">
         <div style="border-bottom: 1px solid #000; padding: 4px 8px; font-weight: bold; font-size: 11px; text-transform: uppercase; background-color: #ffffff; color: #000;">
-          Refleksi Perkembangan Siswa:
+          Refleksi
         </div>
         <div style="padding: 8px 10px; font-size: 11px; line-height: 1.5; color: #000; min-height: 45px;">
           ${splitReportText(studentDeskripsi).map((paragraph) => `<p class="report-text-paragraph">${escapeHtml(paragraph)}</p>`).join('')}
@@ -2300,7 +2218,7 @@ export default function App() {
       <!-- SARAN -->
       <div style="border: 1px solid #000; margin-bottom: 16px; background-color: #ffffff;">
         <div style="border-bottom: 1px solid #000; padding: 4px 8px; font-weight: bold; font-size: 11px; text-transform: uppercase; background-color: #ffffff; color: #000;">
-          Saran:
+          Saran
         </div>
         <div style="padding: 8px 10px; font-size: 11px; line-height: 1.5; color: #000; min-height: 45px;">
           ${splitReportText(studentSaran).map((paragraph) => `<p class="report-text-paragraph">${escapeHtml(paragraph)}</p>`).join('')}
@@ -2603,8 +2521,11 @@ export default function App() {
 </html>`;
   };
 
-  // Generator File Microsoft Word DOCX (.docx) Resmi Mandiri
-  const generateReportDocxBlob = (
+  // Generator File Microsoft Word (.doc) Resmi Mandiri.
+  // Catatan: berkas ini adalah dokumen Word berformat HTML (bukan paket OOXML .docx),
+  // sehingga harus disimpan dengan ekstensi .doc. Jika disimpan sebagai .docx,
+  // Microsoft Word akan menolak membukanya ("file appears to be corrupted").
+  const generateReportDocBlob = (
     students: SiswaData[],
     options?: {
       fontFamily?: string;
@@ -2617,6 +2538,23 @@ export default function App() {
   ): Blob => {
     const chosenFontKey = options?.fontFamily || reportFontFamily;
     const fontConf = FONT_OPTIONS.find((f) => f.id === chosenFontKey) || FONT_OPTIONS[0];
+    const pSize = options?.paperSize || paperSize;
+    const pOrient = options?.paperOrientation || paperOrientation;
+    const pMargin = options?.paperMargin || paperMargin;
+    const sizeMap: Record<string, string> = {
+      A4: '210mm 297mm',
+      F4: '215mm 330mm',
+      Letter: '216mm 279mm',
+      Legal: '216mm 356mm'
+    };
+    const marginMap: Record<string, string> = {
+      normal: '8mm 10mm 8mm 10mm',
+      narrow: '4mm 6mm 4mm 6mm',
+      wide: '14mm 16mm 14mm 16mm'
+    };
+    const baseSize = (sizeMap[pSize] || sizeMap.A4).split(' ');
+    const pageSize = pOrient === 'landscape' ? `${baseSize[1]} ${baseSize[0]}` : `${baseSize[0]} ${baseSize[1]}`;
+    const pageMargin = marginMap[pMargin] || marginMap.normal;
 
     const studentSections = students
       .map((student, idx) => {
@@ -2647,6 +2585,10 @@ export default function App() {
             xmlns='http://www.w3.org/TR/REC-html40'>
       <head>
         <meta charset='utf-8'>
+        <meta http-equiv='Content-Type' content='text/html; charset=utf-8'>
+        <meta name='ProgId' content='Word.Document'>
+        <meta name='Generator' content='Microsoft Word 15'>
+        <meta name='Originator' content='Microsoft Word 15'>
         <title>Rapor Siswa SD Khalimul Khasan</title>
         <!--[if gte mso 9]>
         <xml>
@@ -2659,8 +2601,9 @@ export default function App() {
         <![endif]-->
         <style>
           @page WordSection {
-            size: 595.3pt 841.9pt; /* A4 */
-            margin: 28.3pt 28.3pt 28.3pt 28.3pt;
+            size: ${pageSize};
+            margin: ${pageMargin};
+            mso-page-orientation: ${pOrient};
             mso-header-margin: 35.4pt;
             mso-footer-margin: 35.4pt;
             mso-paper-source: 0;
@@ -2690,7 +2633,7 @@ export default function App() {
     `;
 
     return new Blob(['\ufeff' + wordDocHtml], {
-      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document;charset=utf-8'
+      type: 'application/msword;charset=utf-8'
     });
   };
 
@@ -2966,7 +2909,7 @@ export default function App() {
     executeIframePrint(printHtml);
   };
 
-  // Eksekutor Unduh Dokumen dari Modal (Satu / Seluruh Siswa, DOCX / PDF, Pilih Lokasi)
+  // Eksekutor Unduh Dokumen dari Modal (Satu / Seluruh Siswa, DOC / PDF, Pilih Lokasi)
   const handleExecuteDownload = async (useLocationPicker: boolean = false) => {
     setIsProcessingExport(true);
     setPrintStatus('Mempersiapkan dokumen untuk diunduh...');
@@ -2978,8 +2921,8 @@ export default function App() {
         ? `Rapor_Seluruh_Siswa_Kelas_IV_${activeTriwulan}`
         : `Rapor_${selectedStudent.nama.replace(/\s+/g, '_')}_${selectedStudent.nis}_${activeTriwulan}`;
 
-      if (downloadFormat === 'docx') {
-        const docxBlob = generateReportDocxBlob(studentsToExport, {
+      if (downloadFormat === 'doc') {
+        const docBlob = generateReportDocBlob(studentsToExport, {
           fontFamily: reportFontFamily,
           fontSize: reportFontSize,
           themeColor: tableThemeColor,
@@ -2987,17 +2930,18 @@ export default function App() {
           paperOrientation,
           paperMargin
         });
-        const filename = `${baseName}.docx`;
+        const filename = `${baseName}.doc`;
         await handleSaveDocumentWithLocation(
-          docxBlob,
+          docBlob,
           filename,
-          'docx',
-          'Microsoft Word Document (.docx)',
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'doc',
+          'Microsoft Word Document (.doc)',
+          'application/msword',
           useLocationPicker
         );
       } else {
-        // PDF Document Format
+        // PDF dibuat melalui dialog cetak browser ("Simpan sebagai PDF")
+        // agar menghasilkan berkas PDF yang benar-benar valid.
         const pdfHtml = generateMultiReportHTML(studentsToExport, {
           fontFamily: reportFontFamily,
           fontSize: reportFontSize,
@@ -3009,16 +2953,9 @@ export default function App() {
           scale: 100,
           autoPrint: false
         });
-        const filename = `${baseName}.pdf`;
-        const pdfBlob = new Blob([pdfHtml], { type: 'application/pdf;charset=utf-8' });
-        await handleSaveDocumentWithLocation(
-          pdfBlob,
-          filename,
-          'pdf',
-          'PDF Document (.pdf)',
-          'application/pdf',
-          useLocationPicker
-        );
+        executeIframePrint(pdfHtml);
+        setPrintStatus('Pada dialog cetak, pilih "Simpan sebagai PDF" untuk menyimpan berkas.');
+        setTimeout(() => setPrintStatus(null), 8000);
       }
 
       setShowDownloadModal(false);
@@ -6489,7 +6426,7 @@ export default function App() {
               )}
 
               {/* ======================================================== */}
-              {/* 2. DIALOG UNDUH DOKUMEN RAPOR (PILIHAN SISWA, DOCX/PDF, LOKASI) */}
+              {/* 2. DIALOG UNDUH DOKUMEN RAPOR (PILIHAN SISWA, DOC/PDF, LOKASI) */}
               {/* ======================================================== */}
               {showDownloadModal && (
                 <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 sm:p-4 backdrop-blur-xs print:hidden overflow-y-auto">
@@ -6587,26 +6524,26 @@ export default function App() {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {/* OPSI DOCX / WORD */}
+                          {/* OPSI DOC / WORD */}
                           <label className={`flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition ${
-                            downloadFormat === 'docx'
+                            downloadFormat === 'doc'
                               ? 'border-blue-600 bg-blue-50 text-blue-950 font-bold shadow-xs'
                               : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700'
                           }`}>
                             <input
                               type="radio"
                               name="downloadFormat"
-                              checked={downloadFormat === 'docx'}
-                              onChange={() => setDownloadFormat('docx')}
+                              checked={downloadFormat === 'doc'}
+                              onChange={() => setDownloadFormat('doc')}
                               className="mt-0.5 text-blue-600"
                             />
                             <div>
                               <div className="font-extrabold text-xs flex items-center gap-1.5">
-                                <span className="px-1.5 py-0.5 bg-blue-700 text-white rounded text-[10px] font-mono">DOCX</span>
-                                <span>Microsoft Word (.docx)</span>
+                                <span className="px-1.5 py-0.5 bg-blue-700 text-white rounded text-[10px] font-mono">DOC</span>
+                                <span>Microsoft Word (.doc)</span>
                               </div>
                               <div className="text-[11px] text-slate-600 mt-1 font-normal leading-relaxed">
-                                Format dokumen Word yang dapat diedit langsung. Tabel, border, warna dan tanda tangan 100% presisi.
+                                Dokumen Word yang dapat dibuka dan diedit langsung. Tabel, border, warna, dan tanda tangan tetap rapi.
                               </div>
                             </div>
                           </label>
@@ -6630,7 +6567,7 @@ export default function App() {
                                 <span>Dokumen PDF Resmi (.pdf)</span>
                               </div>
                               <div className="text-[11px] text-slate-600 mt-1 font-normal leading-relaxed">
-                                Format dokumen baku siap cetak dan arsip digital resmi sekolah tanpa perubahan tata letak.
+                                PDF dibuat melalui dialog cetak browser — pilih "Simpan sebagai PDF".
                               </div>
                             </div>
                           </label>
@@ -6641,15 +6578,22 @@ export default function App() {
                       <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
                         <label className="font-black text-slate-900 uppercase tracking-wider block flex items-center gap-1.5">
                           <span className="w-5 h-5 rounded-full bg-blue-600 text-white inline-flex items-center justify-center text-[11px] font-bold">3</span>
-                          Pilihan Lokasi Penyimpanan Dokumen di Komputer:
+                          {downloadFormat === 'doc' ? 'Pilihan Lokasi Penyimpanan Dokumen di Komputer:' : 'Penyimpanan Berkas PDF:'}
                         </label>
 
                         <div className="p-3 bg-white rounded-xl border border-blue-200 space-y-2">
-                          <p className="text-slate-700 text-xs leading-relaxed">
-                            💡 Anda dapat memilih folder penyimpanan sendiri di komputer (Desktop, Documents, Flashdisk, dsb.) menggunakan tombol <strong>"Pilih Folder & Simpan"</strong>, atau mengunduh otomatis ke folder Download browser Anda.
-                          </p>
+                          {downloadFormat === 'doc' ? (
+                            <p className="text-slate-700 text-xs leading-relaxed">
+                              💡 Anda dapat memilih folder penyimpanan sendiri di komputer (Desktop, Documents, Flashdisk, dsb.) menggunakan tombol <strong>"Pilih Folder & Simpan"</strong>, atau mengunduh otomatis ke folder Download browser Anda.
+                            </p>
+                          ) : (
+                            <p className="text-slate-700 text-xs leading-relaxed">
+                              💡 PDF dibuat melalui dialog cetak browser. Setelah menekan tombol di bawah, pilih <strong>"Simpan sebagai PDF"</strong> lalu tentukan folder penyimpanan.
+                            </p>
+                          )}
                           <div className="text-[11px] text-slate-500 font-mono bg-slate-100 p-2 rounded-lg truncate">
-                            Nama Berkas: {downloadScope === 'all'
+                            {downloadFormat === 'doc' ? 'Nama Berkas: ' : 'Nama berkas saran: '}
+                            {downloadScope === 'all'
                               ? `Rapor_Seluruh_Siswa_Kelas_IV_${activeTriwulan}.${downloadFormat}`
                               : `Rapor_${selectedStudent.nama.replace(/\s+/g, '_')}_${selectedStudent.nis}_${activeTriwulan}.${downloadFormat}`}
                           </div>
@@ -6667,25 +6611,38 @@ export default function App() {
                       </button>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        {/* Opsi 1: Unduh Cepat Otomatis */}
-                        <button
-                          disabled={isProcessingExport}
-                          onClick={() => handleExecuteDownload(false)}
-                          className="px-3.5 py-2 bg-slate-700 hover:bg-slate-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer"
-                          title="Simpan langsung ke folder Download browser"
-                        >
-                          <Download className="w-4 h-4" /> Unduh Cepat
-                        </button>
+                        {downloadFormat === 'doc' ? (
+                          <>
+                            {/* Opsi 1: Unduh Cepat Otomatis */}
+                            <button
+                              disabled={isProcessingExport}
+                              onClick={() => handleExecuteDownload(false)}
+                              className="px-3.5 py-2 bg-slate-700 hover:bg-slate-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer"
+                              title="Simpan langsung ke folder Download browser"
+                            >
+                              <Download className="w-4 h-4" /> Unduh Cepat
+                            </button>
 
-                        {/* Opsi 2: Memilih Lokasi Penyimpanan (Save As Folder Picker) */}
-                        <button
-                          disabled={isProcessingExport}
-                          onClick={() => handleExecuteDownload(true)}
-                          className="px-5 py-2 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white rounded-xl text-xs font-black flex items-center gap-2 shadow-md hover:shadow-lg transition cursor-pointer"
-                          title="Buka dialog pemilihan folder di sistem operasi komputer Anda"
-                        >
-                          <FolderOpen className="w-4 h-4" /> Pilih Folder & Simpan
-                        </button>
+                            {/* Opsi 2: Memilih Lokasi Penyimpanan (Save As Folder Picker) */}
+                            <button
+                              disabled={isProcessingExport}
+                              onClick={() => handleExecuteDownload(true)}
+                              className="px-5 py-2 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white rounded-xl text-xs font-black flex items-center gap-2 shadow-md hover:shadow-lg transition cursor-pointer"
+                              title="Buka dialog pemilihan folder di sistem operasi komputer Anda"
+                            >
+                              <FolderOpen className="w-4 h-4" /> Pilih Folder & Simpan
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            disabled={isProcessingExport}
+                            onClick={() => handleExecuteDownload(false)}
+                            className="px-5 py-2 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white rounded-xl text-xs font-black flex items-center gap-2 shadow-md hover:shadow-lg transition cursor-pointer"
+                            title="Buka dialog cetak untuk menyimpan sebagai PDF"
+                          >
+                            <Printer className="w-4 h-4" /> Buka Dialog Cetak PDF
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -8388,10 +8345,10 @@ export default function App() {
                 {/* 4. REFLEKSI PERKEMBANGAN SISWA */}
                 <div className="report-print-section border border-black mb-4 overflow-hidden bg-white">
                   <div className="report-print-section-heading border-b border-black px-3 py-1 font-bold text-xs uppercase flex items-center justify-between text-black bg-slate-50">
-                    <span>Refleksi Perkembangan Siswa:</span>
+                    <span>Refleksi</span>
                     <button
                       onClick={() => {
-                        updateStudentDeskripsiRapor(selectedStudent.no, generateDefaultDeskripsi(selectedStudent));
+                        updateStudentDeskripsiRapor(selectedStudent.no, generateDefaultDeskripsi(selectedStudent, periodLabel(activeTriwulan)));
                         setPrintStatus('Deskripsi berhasil diatur ulang!');
                         setTimeout(() => setPrintStatus(null), 3000);
                       }}
@@ -8402,16 +8359,16 @@ export default function App() {
                     </button>
                   </div>
                   <div className="p-2.5 bg-white">
-                    <textarea
-                      rows={4}
-                      value={getReportDescription(selectedStudent)}
+                    <AutoGrowTextarea
+                      minRows={4}
+                      value={getReportDescription(selectedStudent, periodLabel(activeTriwulan))}
                       onChange={(e) => updateStudentDeskripsiRapor(selectedStudent.no, e.target.value)}
-                      className="w-full text-xs leading-relaxed text-black bg-transparent focus:bg-slate-50 rounded focus:outline-none resize-y border-none font-sans print:hidden"
+                      className="w-full text-xs leading-relaxed text-black bg-transparent focus:bg-slate-50 rounded focus:outline-none border-none font-sans print:hidden"
                       placeholder="Tuliskan refleksi capaian perkembangan siswa..."
                     />
                     {/* Tampilan teks statis saat dicetak */}
                     <div className="hidden print:block text-xs leading-relaxed">
-                      {splitReportText(getReportDescription(selectedStudent)).map((paragraph, index) => (
+                      {splitReportText(getReportDescription(selectedStudent, periodLabel(activeTriwulan))).map((paragraph, index) => (
                         <p key={`refleksi-${index}`} className="report-text-paragraph">{paragraph}</p>
                       ))}
                     </div>
@@ -8421,10 +8378,10 @@ export default function App() {
                 {/* 5. SARAN */}
                 <div className="report-print-section border border-black mb-6 overflow-hidden bg-white">
                   <div className="report-print-section-heading border-b border-black px-3 py-1 font-bold text-xs uppercase flex items-center justify-between text-black bg-slate-50">
-                    <span>Saran:</span>
+                    <span>Saran</span>
                     <button
                       onClick={() => {
-                        updateStudentSaranRapor(selectedStudent.no, generateDefaultSaran(selectedStudent));
+                        updateStudentSaranRapor(selectedStudent.no, generateDefaultSaran(selectedStudent, periodLabel(activeTriwulan)));
                         setPrintStatus('Saran berhasil diatur ulang!');
                         setTimeout(() => setPrintStatus(null), 3000);
                       }}
@@ -8435,16 +8392,16 @@ export default function App() {
                     </button>
                   </div>
                   <div className="p-2.5 bg-white">
-                    <textarea
-                      rows={5}
-                      value={selectedStudent.saranRapor ?? generateDefaultSaran(selectedStudent)}
+                    <AutoGrowTextarea
+                      minRows={5}
+                      value={getReportSaran(selectedStudent, periodLabel(activeTriwulan))}
                       onChange={(e) => updateStudentSaranRapor(selectedStudent.no, e.target.value)}
-                      className="w-full text-xs leading-relaxed text-black bg-transparent focus:bg-slate-50 rounded focus:outline-none resize-y border-none font-sans print:hidden"
+                      className="w-full text-xs leading-relaxed text-black bg-transparent focus:bg-slate-50 rounded focus:outline-none border-none font-sans print:hidden"
                       placeholder="Tuliskan saran tindak lanjut bagi siswa..."
                     />
                     {/* Tampilan teks statis saat dicetak */}
                     <div className="hidden print:block text-xs leading-relaxed">
-                      {splitReportText(selectedStudent.saranRapor ?? generateDefaultSaran(selectedStudent)).map((paragraph, index) => (
+                      {splitReportText(getReportSaran(selectedStudent, periodLabel(activeTriwulan))).map((paragraph, index) => (
                         <p key={`saran-${index}`} className="report-text-paragraph">{paragraph}</p>
                       ))}
                     </div>
