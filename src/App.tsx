@@ -1965,6 +1965,19 @@ export default function App() {
     );
   };
 
+  const renderAspectPageHeader = (aspectName: string) => (
+    <div className="aspect-page-header">
+      <h2>{aspectName}</h2>
+      <input
+        type="search"
+        aria-label="Cari nama anak"
+        placeholder="Cari nama anak..."
+        value={searchTerm}
+        onChange={(event) => setSearchTerm(event.target.value)}
+      />
+    </div>
+  );
+
   const filteredSiswa = dataSiswa.filter(
     (s) =>
       s.nama.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -4473,20 +4486,7 @@ export default function App() {
           {/* ======================================================= */}
           {currentPage === 'kognitif' && (
             <div className="bg-white rounded-xl shadow-lg border-2 border-slate-400 p-3 sm:p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-                <div className="flex items-center gap-3">
-                  <button onClick={() => setCurrentPage('home')} className="px-3 py-1.5 bg-[#e65c00] hover:bg-[#b34700] text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow">
-                    <ChevronLeft className="w-4 h-4" /> HOME
-                  </button>
-                  <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase">
-                    TABEL PENILAIAN KOGNITIF KELAS IV
-                  </h2>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input type="text" placeholder="Cari Siswa..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="px-3 py-1 text-xs border rounded-lg" />
-                  <button onClick={() => window.print()} className="px-3 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold flex items-center gap-1"><Printer className="w-3.5 h-3.5" /> Cetak</button>
-                </div>
-              </div>
+              {renderAspectPageHeader('Kognitif')}
 
               <div className="overflow-x-auto border-2 border-black rounded-lg">
                 <table className="w-full text-xs border-collapse">
@@ -4551,16 +4551,7 @@ export default function App() {
           {/* ======================================================= */}
           {currentPage === 'afektif' && (
             <div className="bg-white rounded-xl shadow-lg border-2 border-slate-400 p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-                <div className="flex items-center gap-3">
-                  <button onClick={() => setCurrentPage('home')} className="px-3 py-1.5 bg-[#e65c00] hover:bg-[#b34700] text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow">
-                    <ChevronLeft className="w-4 h-4" /> HOME
-                  </button>
-                  <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase">
-                    TABEL PENILAIAN AFEKTIF KELAS IV
-                  </h2>
-                </div>
-              </div>
+              {renderAspectPageHeader('Afektif')}
 
               <div className="overflow-x-auto border-2 border-black rounded-lg">
                 <table className="w-full text-xs border-collapse">
@@ -4623,12 +4614,7 @@ export default function App() {
           {/* ======================================================= */}
           {currentPage === 'psikomotor' && (
             <div className="bg-white rounded-xl shadow-lg border-2 border-slate-400 p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-                <button onClick={() => setCurrentPage('home')} className="px-3 py-1.5 bg-[#e65c00] hover:bg-[#b34700] text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow">
-                  <ChevronLeft className="w-4 h-4" /> HOME
-                </button>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase">TABEL PENILAIAN PSIKOMOTOR KELAS IV</h2>
-              </div>
+              {renderAspectPageHeader('Psikomotor')}
               <div className="overflow-x-auto border-2 border-black rounded-lg">
                 <table className="w-full text-xs border-collapse">
                   <thead>
@@ -4696,12 +4682,7 @@ export default function App() {
           {/* ======================================================= */}
           {currentPage === 'sosial' && (
             <div className="bg-white rounded-xl shadow-lg border-2 border-slate-400 p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-                <button onClick={() => setCurrentPage('home')} className="px-3 py-1.5 bg-[#e65c00] hover:bg-[#b34700] text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow">
-                  <ChevronLeft className="w-4 h-4" /> HOME
-                </button>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase">TABEL PENILAIAN SOSIAL KELAS IV</h2>
-              </div>
+              {renderAspectPageHeader('Sosial')}
               <div className="overflow-x-auto border-2 border-black rounded-lg">
                 <table className="w-full text-xs border-collapse">
                   <thead>
@@ -4756,12 +4737,7 @@ export default function App() {
           {/* ======================================================= */}
           {currentPage === 'islamic_literacy' && (
             <div className="bg-white rounded-xl shadow-lg border-2 border-slate-400 p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-                <button onClick={() => setCurrentPage('home')} className="px-3 py-1.5 bg-[#e65c00] hover:bg-[#b34700] text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow">
-                  <ChevronLeft className="w-4 h-4" /> HOME
-                </button>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase">TABEL PENILAIAN ISLAMIC LITERACY KELAS IV</h2>
-              </div>
+              {renderAspectPageHeader('Islamic Literacy')}
               <div className="overflow-x-auto border-2 border-black rounded-lg">
                 <table className="w-full text-xs border-collapse">
                   <thead>
@@ -4822,12 +4798,7 @@ export default function App() {
           {/* ======================================================= */}
           {currentPage === 'bilingual' && (
             <div className="bg-white rounded-xl shadow-lg border-2 border-slate-400 p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-                <button onClick={() => setCurrentPage('home')} className="px-3 py-1.5 bg-[#e65c00] hover:bg-[#b34700] text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow">
-                  <ChevronLeft className="w-4 h-4" /> HOME
-                </button>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase">TABEL PENILAIAN BILINGUAL KELAS IV</h2>
-              </div>
+              {renderAspectPageHeader('Bilingual')}
               <div className="overflow-x-auto border-2 border-black rounded-lg">
                 <table className="w-full text-xs border-collapse">
                   <thead>
@@ -4881,12 +4852,7 @@ export default function App() {
           {/* ======================================================= */}
           {currentPage === 'talents' && (
             <div className="bg-white rounded-xl shadow-lg border-2 border-slate-400 p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-                <button onClick={() => setCurrentPage('home')} className="px-3 py-1.5 bg-[#e65c00] hover:bg-[#b34700] text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow">
-                  <ChevronLeft className="w-4 h-4" /> HOME
-                </button>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase">TABEL PENILAIAN TALENTS KELAS IV</h2>
-              </div>
+              {renderAspectPageHeader('Talents')}
               <div className="overflow-x-auto border-2 border-black rounded-lg">
                 <table className="w-full text-xs border-collapse">
                   <thead>
@@ -4940,12 +4906,7 @@ export default function App() {
           {/* ======================================================= */}
           {currentPage === 'experience' && (
             <div className="bg-white rounded-xl shadow-lg border-2 border-slate-400 p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-                <button onClick={() => setCurrentPage('home')} className="px-3 py-1.5 bg-[#e65c00] hover:bg-[#b34700] text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow">
-                  <ChevronLeft className="w-4 h-4" /> HOME
-                </button>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase">TABEL PENILAIAN EXPERIENCE KELAS IV</h2>
-              </div>
+              {renderAspectPageHeader('Experience')}
               <div className="overflow-x-auto border-2 border-black rounded-lg">
                 <table className="w-full text-xs border-collapse">
                   <thead>
@@ -5006,12 +4967,7 @@ export default function App() {
           {/* ======================================================= */}
           {currentPage === 'inklusivitas' && (
             <div className="bg-white rounded-xl shadow-lg border-2 border-slate-400 p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-                <button onClick={() => setCurrentPage('home')} className="px-3 py-1.5 bg-[#e65c00] hover:bg-[#b34700] text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow">
-                  <ChevronLeft className="w-4 h-4" /> HOME
-                </button>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase">TABEL PENILAIAN INKLUSIVITAS KELAS IV</h2>
-              </div>
+              {renderAspectPageHeader('Inklusivitas')}
               <div className="overflow-x-auto border-2 border-black rounded-lg">
                 <table className="w-full text-xs border-collapse">
                   <thead>
