@@ -1878,6 +1878,147 @@
 }
 
 @media screen {
+  #root .report-page-switcher {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    min-height: 60px;
+    border-color: #315884;
+    border-radius: 13px;
+    background: linear-gradient(110deg, #10213c, #1d4778);
+    padding: 10px 14px;
+    box-shadow: 0 5px 16px rgb(22 46 79 / 12%);
+  }
+
+  #root .report-page-switcher > div:first-child {
+    min-width: 0;
+    gap: 10px;
+  }
+
+  #root .report-page-switcher > div:first-child > div:last-child {
+    min-width: 0;
+  }
+
+  #root .report-page-switcher > div:first-child > div:last-child > div:first-child {
+    gap: 4px 8px;
+    line-height: 1.35;
+  }
+
+  #root .report-page-switcher > div:first-child > div:last-child > div:last-child {
+    margin-top: 2px;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  #root .report-page-switcher > div:last-child {
+    justify-content: center;
+    gap: 4px;
+    padding: 4px;
+    border-color: rgb(255 255 255 / 18%);
+    border-radius: 10px;
+  }
+
+  #root .report-page-switcher > div:last-child button {
+    min-height: 36px;
+    justify-content: center;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  #root .report-page-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin: 0 !important;
+    border: 1px solid #d5e1ef;
+    border-radius: 12px;
+    background: #f3f7fc;
+    padding: 12px;
+  }
+
+  #root .report-page-student-controls {
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #root .report-page-student-controls > button:first-child {
+    min-height: 38px;
+    border-radius: 9px;
+    padding: 7px 12px;
+    font-size: 0.8rem;
+    background: #2563a8;
+  }
+
+  #root .report-page-student-controls > span:first-of-type {
+    margin-left: 2px;
+    color: #536981;
+    font-size: 0.75rem;
+  }
+
+  #root .report-page-student-controls > button:not(:first-child) {
+    min-width: 36px;
+    min-height: 36px;
+    border-color: #c7d6e8;
+    border-radius: 8px;
+    background: #fff;
+    color: #2e4a69;
+  }
+
+  #root .report-page-student-controls select {
+    width: clamp(190px, 24vw, 300px);
+    min-width: 0;
+    min-height: 38px;
+    border: 1px solid #bdcde0;
+    border-radius: 9px;
+    background: #fff;
+    color: #263b56;
+    padding: 7px 30px 7px 10px;
+    font-size: 0.8rem;
+  }
+
+  #root .report-page-periods {
+    flex-wrap: wrap;
+    gap: 3px;
+    margin: 0 0 0 4px;
+    border-color: #d3deeb;
+    border-radius: 9px;
+    padding: 3px;
+  }
+
+  #root .report-page-periods > span {
+    padding-inline: 5px;
+    color: #62758d;
+    font-size: 0.68rem;
+  }
+
+  #root .report-page-periods button {
+    min-height: 32px;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  #root .report-page-actions {
+    justify-content: flex-end;
+    gap: 8px;
+    border-top: 1px solid #dce5ef;
+    padding-top: 10px;
+  }
+
+  #root .report-page-actions button {
+    min-height: 38px;
+    justify-content: center;
+    border-radius: 9px;
+    padding: 8px 13px;
+    font-size: 0.8rem;
+  }
+
   #root .aspect-entry-page > div[class*='bg-white'] {
     border: 1px solid #dce5f0;
     border-radius: 16px;
@@ -2548,6 +2689,51 @@
   }
 
   @media (max-width: 520px) {
+    #root .report-page-switcher {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      padding: 12px;
+    }
+
+    #root .report-page-switcher > div:last-child {
+      width: 100%;
+    }
+
+    #root .report-page-switcher > div:last-child button {
+      flex: 1 1 150px;
+      white-space: normal;
+    }
+
+    #root .report-page-controls {
+      padding: 10px;
+    }
+
+    #root .report-page-student-controls {
+      gap: 6px;
+    }
+
+    #root .report-page-student-controls select {
+      width: min(100%, 300px);
+      flex: 1 1 190px;
+    }
+
+    #root .report-page-periods {
+      flex: 1 1 100%;
+      margin-left: 0;
+    }
+
+    #root .report-page-periods button {
+      flex: 1 1 95px;
+    }
+
+    #root .report-page-actions {
+      justify-content: stretch;
+    }
+
+    #root .report-page-actions button {
+      flex: 1 1 150px;
+    }
+
     #root .aspect-entry-page .aspect-page-header {
       flex-wrap: wrap;
     }

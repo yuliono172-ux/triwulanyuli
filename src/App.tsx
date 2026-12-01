@@ -5857,7 +5857,7 @@ export default function App() {
               {/* ======================================================= */}
               {/* TOMBOL BERPINDAH TAMPILAN: FORMAT RESMI VS SPIDER CHART */}
               {/* ======================================================= */}
-              <div className="print:hidden bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-2.5 sm:p-3 rounded-xl border border-indigo-400 shadow-md flex flex-wrap items-center justify-between gap-2.5">
+              <div className="report-page-switcher print:hidden bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-2.5 sm:p-3 rounded-xl border border-indigo-400 shadow-md flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-teal-500 flex items-center justify-center text-base shadow-sm border border-white/30 text-white shrink-0">
                     {reportViewMode === 'spider_chart' ? '🕸️' : '📄'}
@@ -6000,8 +6000,8 @@ export default function App() {
                 </div>
               ) : (
                 /* BAR KONTROL LEMBAR RESMI (DOKUMEN TABEL) */
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 print:hidden bg-slate-50 -mx-3 sm:-mx-4 -mt-3 sm:-mt-4 p-3 rounded-t-xl border-slate-300">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <div className="report-page-controls flex flex-wrap items-center justify-between gap-2 border-b pb-3 print:hidden bg-slate-50 -mx-3 sm:-mx-4 -mt-3 sm:-mt-4 p-3 rounded-t-xl border-slate-300">
+                  <div className="report-page-student-controls flex flex-wrap items-center gap-1.5">
                     <button
                       onClick={() => setCurrentPage('home')}
                       className="px-3 py-1.5 bg-[#e65c00] hover:bg-[#b34700] text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow transition"
@@ -6064,7 +6064,7 @@ export default function App() {
                     )}
 
                     {/* PILIHAN MENU TRIWULAN (TRIWULAN 1 / TRIWULAN 2 / TRIWULAN 3 / TRIWULAN 4) */}
-                    <div className="flex items-center gap-0.5 bg-white p-0.5 rounded-lg border border-slate-300 ml-1 sm:ml-2">
+                    <div className="report-page-periods flex items-center gap-0.5 bg-white p-0.5 rounded-lg border border-slate-300 ml-1 sm:ml-2">
                       <span className="text-[10px] font-bold text-slate-700 uppercase px-1 hidden md:inline">
                         Periode:
                       </span>
@@ -6093,7 +6093,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="report-page-actions flex flex-wrap items-center gap-2">
                     {/* Tombol Cetak Utama */}
                     <button
                       onClick={handlePrintRapor}
