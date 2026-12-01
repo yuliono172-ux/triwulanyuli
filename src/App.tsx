@@ -5842,7 +5842,9 @@ export default function App() {
           {/* TAB 11: TO PRINT PAGE (LEMBAR CETAK RAPOR RESMI)        */}
           {/* ======================================================= */}
           {currentPage === 'to_print_page' && (
-            <div className="bg-white rounded-xl shadow-lg border-2 border-slate-400 p-4 sm:p-6 space-y-4">
+            <div className={`bg-white rounded-xl shadow-lg border-2 border-slate-400 p-4 sm:p-6 space-y-4 ${
+              reportViewMode === 'spider_chart' ? 'spider-chart-page' : ''
+            }`}>
               {/* ======================================================= */}
               {/* TOMBOL BERPINDAH TAMPILAN: FORMAT RESMI VS SPIDER CHART */}
               {/* ======================================================= */}

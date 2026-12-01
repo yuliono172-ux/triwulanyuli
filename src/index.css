@@ -2145,6 +2145,264 @@
     font-size: 0.75rem;
   }
 
+  #root .comparison-dashboard {
+    overflow: hidden;
+    border: 1px solid #d8e3f0;
+    border-radius: 18px;
+    background: #f7f9fc;
+    padding: 0 0 20px;
+    box-shadow: 0 8px 24px rgb(22 46 79 / 7%);
+  }
+
+  #root .comparison-dashboard > :not(:first-child) {
+    margin: 18px 20px 0;
+  }
+
+  #root .comparison-dashboard > div:first-child {
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid #294568;
+    border-radius: 17px 17px 0 0;
+    background: linear-gradient(110deg, #10213c, #1d4778);
+    padding: 16px 20px;
+  }
+
+  #root .comparison-dashboard > div:first-child h2 {
+    color: #f8fbff;
+    font-size: clamp(1rem, 1.4vw, 1.2rem);
+    line-height: 1.35;
+  }
+
+  #root .comparison-dashboard > div:first-child p {
+    color: #c6d6eb;
+    line-height: 1.5;
+  }
+
+  #root .comparison-dashboard > div:first-child button:first-of-type {
+    border: 1px solid #5b9bea;
+    background: #2563a8;
+    color: #fff;
+  }
+
+  #root .comparison-dashboard > div:first-child button:first-of-type:hover {
+    background: #1d4f8a;
+  }
+
+  #root .comparison-dashboard > div:first-child select {
+    min-height: 38px;
+    border-color: #b7c9df;
+    border-radius: 9px;
+    background: #fff;
+    color: #263b56;
+  }
+
+  #root .comparison-dashboard > div:nth-child(2) {
+    border-color: #d3e1f1;
+    border-radius: 13px;
+    background: #edf4fc;
+    padding: 14px;
+  }
+
+  #root .comparison-dashboard .comparison-controls {
+    border: 1px solid #315884;
+    border-radius: 15px;
+    background: linear-gradient(115deg, #10213c, #183d68 58%, #1d4778);
+    color: #f8fbff;
+    box-shadow: 0 8px 18px rgb(22 46 79 / 12%);
+  }
+
+  #root .comparison-dashboard .comparison-controls [class*='text-white'] {
+    color: #f8fbff;
+  }
+
+  #root .comparison-dashboard .comparison-controls [class*='text-indigo-300'],
+  #root .comparison-dashboard .comparison-controls [class*='text-indigo-200'] {
+    color: #c6d6eb;
+  }
+
+  #root .comparison-dashboard .comparison-controls [class*='text-amber-300'] {
+    color: #ffdf9a;
+  }
+
+  #root .comparison-dashboard .comparison-controls [class*='text-teal-300'] {
+    color: #a9e8e4;
+  }
+
+  #root .comparison-dashboard .comparison-controls [class*='bg-black/40'] {
+    background: rgb(5 16 32 / 46%);
+  }
+
+  #root .comparison-dashboard h3,
+  #root .comparison-dashboard h4 {
+    color: #1d3556;
+  }
+
+  #root .comparison-dashboard .comparison-controls h3 {
+    color: #f8fbff;
+  }
+
+  #root .comparison-dashboard [class*='overflow-x-auto'] {
+    border: 1px solid #d6e0ed;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgb(34 53 86 / 5%);
+  }
+
+  #root .comparison-dashboard table {
+    min-width: 760px;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: #33445b;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  #root .comparison-dashboard thead th {
+    border-color: #334b6b !important;
+    background: #122541;
+    color: #f8fbff;
+    padding: 0.7rem 0.55rem !important;
+    font-size: 0.75rem;
+    letter-spacing: 0.025em;
+  }
+
+  #root .comparison-dashboard thead th[class*='bg-amber-950'] {
+    background: #1d4778;
+  }
+
+  #root .comparison-dashboard thead th[class*='bg-teal-950'] {
+    background: #2563a8;
+  }
+
+  #root .comparison-dashboard tbody td {
+    border-color: #e0e7f0 !important;
+    padding: 0.6rem 0.55rem !important;
+  }
+
+  #root .comparison-dashboard tbody tr:hover > td {
+    background: #edf5ff;
+  }
+
+  #root .spider-chart-page {
+    overflow: hidden;
+    border: 1px solid #d8e3f0;
+    border-radius: 18px;
+    background: #f5f8fc;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgb(22 46 79 / 7%);
+  }
+
+  #root .spider-chart-page > div:first-child {
+    margin: -16px -16px 0;
+    border-color: #315884;
+    border-radius: 17px 17px 12px 12px;
+    background: linear-gradient(110deg, #10213c, #1d4778);
+    padding: 14px 18px;
+  }
+
+  #root .spider-chart-page > div:first-child [class*='text-indigo-300'] {
+    color: #c6d6eb;
+  }
+
+  #root .spider-chart-page > div:first-child [class*='bg-teal-400'] {
+    border-color: rgb(255 255 255 / 24%);
+    background: rgb(255 255 255 / 12%);
+    color: #e8f3ff;
+  }
+
+  #root .spider-chart-page [class*='bg-teal-300'] {
+    border-color: #60a5fa;
+    background: #3b82f6;
+    color: #fff;
+  }
+
+  #root .spider-chart-page > div:nth-child(2) {
+    margin: 14px 0 0;
+    border: 1px solid #d3e1f1;
+    border-radius: 13px;
+    background: #edf4fc;
+    padding: 12px;
+  }
+
+  #root .spider-chart-page > div:nth-child(2) > div > button:first-of-type {
+    border-color: #5b9bea;
+    background: #2563a8;
+    color: #fff;
+  }
+
+  #root .spider-chart-page > div:nth-child(2) select {
+    border-color: #9fb9d8;
+    border-radius: 9px;
+    color: #263b56;
+  }
+
+  #root .spider-chart-page > div:nth-child(2) [class*='bg-amber-400'] {
+    border-color: #2563a8;
+    background: #2563a8;
+    color: #fff;
+  }
+
+  #root .spider-chart-page #spider-chart-rapor {
+    max-width: min(100%, 1200px);
+    border: 1px solid #d8e3f0;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(22 46 79 / 7%);
+    color: #33445b;
+  }
+
+  #root .spider-chart-page #spider-chart-rapor > div:first-child {
+    border: 0;
+    border-radius: 13px;
+    background: linear-gradient(110deg, #10213c, #1d4778);
+    padding: 16px;
+  }
+
+  #root .spider-chart-page #spider-chart-rapor > div:first-child > span {
+    border-color: rgb(255 255 255 / 25%);
+    background: rgb(255 255 255 / 12%);
+    color: #e8f3ff;
+  }
+
+  #root .spider-chart-page #spider-chart-rapor > div:first-child h3 {
+    color: #fff;
+    font-size: clamp(1rem, 1.6vw, 1.3rem);
+    line-height: 1.4;
+  }
+
+  #root .spider-chart-page #spider-chart-rapor > div:first-child p {
+    color: #d0deef;
+    line-height: 1.5;
+  }
+
+  #root .spider-chart-page #spider-chart-rapor > div:nth-child(2) {
+    border-color: #d3e1f1;
+    background: #edf4fc;
+  }
+
+  #root .spider-chart-page #spider-chart-rapor [class*='lg:col-span-7'] {
+    border-color: #d5e1ef;
+    background: #f5f8fc;
+  }
+
+  #root .spider-chart-page #spider-chart-rapor [class*='lg:col-span-5'] {
+    border-color: #8db4e3;
+    background: #f4f8fe;
+  }
+
+  #root .spider-chart-page #spider-chart-rapor [class*='text-teal-700'],
+  #root .spider-chart-page #spider-chart-rapor [class*='text-teal-800'] {
+    color: #2563a8;
+  }
+
+  #root .spider-chart-page button:focus-visible,
+  #root .comparison-dashboard button:focus-visible,
+  #root .comparison-dashboard select:focus-visible,
+  #root .spider-chart-page select:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 2px;
+  }
+
   @media (max-width: 520px) {
     #root .aspect-entry-page .aspect-page-header {
       flex-wrap: wrap;
@@ -2164,6 +2422,28 @@
 
     #root .dashboard-aspect-card {
       min-height: 150px;
+      padding: 14px;
+    }
+
+    #root .comparison-dashboard > :not(:first-child) {
+      margin-right: 12px;
+      margin-left: 12px;
+    }
+
+    #root .comparison-dashboard > div:first-child {
+      padding: 14px;
+    }
+
+    #root .spider-chart-page {
+      padding: 12px;
+    }
+
+    #root .spider-chart-page > div:first-child {
+      margin: -12px -12px 0;
+      padding: 12px;
+    }
+
+    #root .spider-chart-page #spider-chart-rapor {
       padding: 14px;
     }
   }
