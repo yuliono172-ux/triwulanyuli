@@ -10,7 +10,8 @@ import {
   QuarterComparisonItem,
   IndicatorComparisonItem,
   QuarterComparisonResult,
-  AllQuartersAspectRow
+  AllQuartersAspectRow,
+  toScoreOutOf100
 } from '../types/rapor';
 
 export const getAspectNumericGrade = (val: string): number => {
@@ -99,15 +100,15 @@ export const getStudentSpiderAnalysis = (
     if (!hasData) {
       explanation = 'Data penilaian untuk dimensi ini belum diisi.';
     } else if (grade === 'Exceptional') {
-      explanation = `Capaian luar biasa (skor ${score} / 5.0). Seluruh indikator dikuasai dengan konsisten melampaui harapan usia.`;
+      explanation = `Capaian luar biasa (skor ${toScoreOutOf100(score)} / 100). Seluruh indikator dikuasai dengan konsisten melampaui harapan usia.`;
     } else if (grade === 'A') {
-      explanation = `Capaian sangat baik (skor ${score} / 5.0). Menunjukkan keunggulan menonjol dengan kemandirian tinggi.`;
+      explanation = `Capaian sangat baik (skor ${toScoreOutOf100(score)} / 100). Menunjukkan keunggulan menonjol dengan kemandirian tinggi.`;
     } else if (grade === 'B') {
-      explanation = `Capaian berkembang sesuai tahapan (skor ${score} / 5.0). Karakter dan keterampilan berkembang stabil.`;
+      explanation = `Capaian berkembang sesuai tahapan (skor ${toScoreOutOf100(score)} / 100). Karakter dan keterampilan berkembang stabil.`;
     } else if (grade === 'C') {
-      explanation = `Mulai berkembang (skor ${score} / 5.0). Memerlukan stimulasi aktif dan latihan bertahap.`;
+      explanation = `Mulai berkembang (skor ${toScoreOutOf100(score)} / 100). Memerlukan stimulasi aktif dan latihan bertahap.`;
     } else {
-      explanation = `Perlu pendampingan khusus (skor ${score} / 5.0). Memerlukan bimbingan intensif dan kerjasama aktif orang tua di rumah.`;
+      explanation = `Perlu pendampingan khusus (skor ${toScoreOutOf100(score)} / 100). Memerlukan bimbingan intensif dan kerjasama aktif orang tua di rumah.`;
     }
 
     return {
@@ -143,11 +144,11 @@ export const getStudentSpiderAnalysis = (
   const topWeaknesses = (remainingForWeaknesses.length > 0 ? remainingForWeaknesses : [...sortedAspects].reverse()).slice(0, 3);
 
   const strengthsSummary = topStrengths.length > 0
-    ? `Ananda menunjukkan keunggulan paling menonjol pada aspek ${topStrengths.map((s) => `${s.nama} (${s.score}/5.0)`).join(', ')}.`
+    ? `Ananda menunjukkan keunggulan paling menonjol pada aspek ${topStrengths.map((s) => `${s.nama} (${toScoreOutOf100(s.score)}/100)`).join(', ')}.`
     : 'Belum ada data capaian kekuatan yang tercatat.';
 
   const weaknessesSummary = topWeaknesses.length > 0
-    ? `Fokus stimulasi dan bimbingan terarah disarankan pada aspek ${topWeaknesses.map((w) => `${w.nama} (${w.score}/5.0)`).join(', ')}.`
+    ? `Fokus stimulasi dan bimbingan terarah disarankan pada aspek ${topWeaknesses.map((w) => `${w.nama} (${toScoreOutOf100(w.score)}/100)`).join(', ')}.`
   : hasAnyData ? 'Seluruh aspek yang dinilai berada dalam capaian memuaskan.' : 'Belum ada data untuk menentukan area pendampingan.';
 
   return {
@@ -300,11 +301,11 @@ export const compareTwoQuarters = (
   if (comparableAspects.length === 0) {
     deskripsiOtomatis = `Belum tersedia data yang cukup untuk membandingkan ${periodeA.label} dan ${periodeB.label}.`;
   } else if (naikCount >= 5) {
-    deskripsiOtomatis = `Secara umum perkembangan Ananda ${student.nama} menunjukkan peningkatan yang sangat baik dan positif. Dari 9 aspek yang dibandingkan antara ${periodeA.label} dan ${periodeB.label}, sebanyak ${naikCount} aspek mengalami kenaikan, ${stagnanCount} aspek stagnan (stabil), dan ${turunCount} aspek mengalami penurunan. Peningkatan paling menonjol dicapai pada aspek ${highestGrowthAspect.nama} (${highestGrowthAspect.selisih >= 0 ? `+${highestGrowthAspect.selisih}` : highestGrowthAspect.selisih}), serta indikator ${highestGrowthIndicator.nama} (${highestGrowthIndicator.selisih >= 0 ? `+${highestGrowthIndicator.selisih}` : highestGrowthIndicator.selisih}).`;
+    deskripsiOtomatis = `Secara umum perkembangan Ananda ${student.nama} menunjukkan peningkatan yang sangat baik dan positif. Dari 9 aspek yang dibandingkan antara ${periodeA.label} dan ${periodeB.label}, sebanyak ${naikCount} aspek mengalami kenaikan, ${stagnanCount} aspek stagnan (stabil), dan ${turunCount} aspek mengalami penurunan. Peningkatan paling menonjol dicapai pada aspek ${highestGrowthAspect.nama} (${highestGrowthAspect.selisih >= 0 ? `+${toScoreOutOf100(highestGrowthAspect.selisih)}` : toScoreOutOf100(highestGrowthAspect.selisih)} poin), serta indikator ${highestGrowthIndicator.nama} (${highestGrowthIndicator.selisih >= 0 ? `+${toScoreOutOf100(highestGrowthIndicator.selisih)}` : toScoreOutOf100(highestGrowthIndicator.selisih)} poin).`;
   } else if (turunCount >= 5) {
-    deskripsiOtomatis = `Secara umum terdapat beberapa aspek yang perlu mendapatkan perhatian karena mengalami penurunan dibandingkan periode sebelumnya. Dari 9 aspek yang dibandingkan antara ${periodeA.label} dan ${periodeB.label}, sebanyak ${turunCount} aspek mengalami penurunan, ${stagnanCount} aspek tetap, dan ${naikCount} aspek menunjukkan peningkatan. Fokus pendampingan dan bimbingan prioritas disarankan pada aspek ${biggestDropAspect.nama} (${biggestDropAspect.selisih}), khususnya pada indikator ${biggestDropIndicator.nama}.`;
+    deskripsiOtomatis = `Secara umum terdapat beberapa aspek yang perlu mendapatkan perhatian karena mengalami penurunan dibandingkan periode sebelumnya. Dari 9 aspek yang dibandingkan antara ${periodeA.label} dan ${periodeB.label}, sebanyak ${turunCount} aspek mengalami penurunan, ${stagnanCount} aspek tetap, dan ${naikCount} aspek menunjukkan peningkatan. Fokus pendampingan dan bimbingan prioritas disarankan pada aspek ${biggestDropAspect.nama} (${toScoreOutOf100(biggestDropAspect.selisih)} poin), khususnya pada indikator ${biggestDropIndicator.nama}.`;
   } else if (naikCount > turunCount) {
-    deskripsiOtomatis = `Secara umum perkembangan siswa menunjukkan tren peningkatan bertahap. Dari 9 aspek yang dievaluasi, ${naikCount} aspek mengalami kenaikan, ${stagnanCount} aspek stabil, dan ${turunCount} aspek mengalami sedikit penurunan. Capaian terbaik terlihat pada dimensi ${highestGrowthAspect.nama} (+${highestGrowthAspect.selisih}), sementara aspek ${biggestDropAspect.nama} (${biggestDropAspect.selisih}) membutuhkan penguatan pendampingan berkelanjutan.`;
+    deskripsiOtomatis = `Secara umum perkembangan siswa menunjukkan tren peningkatan bertahap. Dari 9 aspek yang dievaluasi, ${naikCount} aspek mengalami kenaikan, ${stagnanCount} aspek stabil, dan ${turunCount} aspek mengalami sedikit penurunan. Capaian terbaik terlihat pada dimensi ${highestGrowthAspect.nama} (+${toScoreOutOf100(highestGrowthAspect.selisih)} poin), sementara aspek ${biggestDropAspect.nama} (${toScoreOutOf100(biggestDropAspect.selisih)} poin) membutuhkan penguatan pendampingan berkelanjutan.`;
   } else if (turunCount > naikCount) {
     deskripsiOtomatis = `Secara umum capaian siswa memerlukan stimulasi tambahan pada beberapa bidang fokus. Tercatat ${turunCount} aspek mengalami sedikit penurunan, ${stagnanCount} aspek stabil, dan ${naikCount} aspek berhasil meningkat. Disarankan adanya koordinasi antara guru dan orang tua untuk memberikan motivasi belajar terutama pada aspek ${biggestDropAspect.nama}.`;
   } else {

@@ -4,7 +4,8 @@ import {
   TriwulanKey,
   TRIWULAN_OPTIONS,
   ASPEK_LIST,
-  QuarterComparisonItem
+  QuarterComparisonItem,
+  toScoreOutOf100
 } from '../types/rapor';
 import {
   compareTwoQuarters,
@@ -454,14 +455,18 @@ export const PerbandinganTriwulan: React.FC<PerbandinganTriwulanProps> = ({
                 </span>
               </div>
               <div className="text-xl font-black my-1 flex items-center gap-1">
-                <span>{comparison.selisihRerata >= 0 ? `+${comparison.selisihRerata}` : comparison.selisihRerata}</span>
+                <span>
+                  {comparison.selisihRerata >= 0
+                    ? `+${toScoreOutOf100(comparison.selisihRerata)}`
+                    : toScoreOutOf100(comparison.selisihRerata)}
+                </span>
                 <span className="text-xs font-bold">
                   ({comparison.persenRerata >= 0 ? `+${comparison.persenRerata}` : comparison.persenRerata}%)
                 </span>
               </div>
               <span className="text-[10px] font-medium block">
-                {comparison.aspects.some((aspect) => aspect.hasDataA) ? comparison.rerataA : '—'} ke{' '}
-                {comparison.aspects.some((aspect) => aspect.hasDataB) ? comparison.rerataB : '—'} (skala 5.0)
+                {comparison.aspects.some((aspect) => aspect.hasDataA) ? toScoreOutOf100(comparison.rerataA) : '—'} ke{' '}
+                {comparison.aspects.some((aspect) => aspect.hasDataB) ? toScoreOutOf100(comparison.rerataB) : '—'} (skala 100)
               </span>
             </div>
           </div>
@@ -480,14 +485,16 @@ export const PerbandinganTriwulan: React.FC<PerbandinganTriwulanProps> = ({
                     ? <>
                         {comparison.highestGrowthAspect.nama}{' '}
                         <span className="text-emerald-700 font-extrabold">
-                          ({comparison.highestGrowthAspect.selisih >= 0 ? `+${comparison.highestGrowthAspect.selisih}` : comparison.highestGrowthAspect.selisih})
+                          ({comparison.highestGrowthAspect.selisih >= 0
+                            ? `+${toScoreOutOf100(comparison.highestGrowthAspect.selisih)}`
+                            : toScoreOutOf100(comparison.highestGrowthAspect.selisih)})
                         </span>
                       </>
                     : 'Belum ada data yang dapat dibandingkan'}
                 </div>
                 <p className="text-[11px] text-slate-600">
                   {comparison.highestGrowthIndicator.scoreA > 0 && comparison.highestGrowthIndicator.scoreB > 0
-                    ? <>Indikator terkuat: <strong>{comparison.highestGrowthIndicator.nama}</strong> ({comparison.highestGrowthIndicator.selisih >= 0 ? `+${comparison.highestGrowthIndicator.selisih}` : comparison.highestGrowthIndicator.selisih})</>
+                    ? <>Indikator terkuat: <strong>{comparison.highestGrowthIndicator.nama}</strong> ({comparison.highestGrowthIndicator.selisih >= 0 ? `+${toScoreOutOf100(comparison.highestGrowthIndicator.selisih)}` : toScoreOutOf100(comparison.highestGrowthIndicator.selisih)})</>
                     : 'Belum ada indikator yang dapat dibandingkan.'}
                 </p>
               </div>
@@ -505,14 +512,16 @@ export const PerbandinganTriwulan: React.FC<PerbandinganTriwulanProps> = ({
                     ? <>
                         {comparison.biggestDropAspect.nama}{' '}
                         <span className={comparison.biggestDropAspect.selisih < 0 ? 'text-rose-700 font-extrabold' : 'text-slate-700 font-extrabold'}>
-                          ({comparison.biggestDropAspect.selisih >= 0 ? `+${comparison.biggestDropAspect.selisih}` : comparison.biggestDropAspect.selisih})
+                          ({comparison.biggestDropAspect.selisih >= 0
+                            ? `+${toScoreOutOf100(comparison.biggestDropAspect.selisih)}`
+                            : toScoreOutOf100(comparison.biggestDropAspect.selisih)})
                         </span>
                       </>
                     : 'Belum ada data yang dapat dibandingkan'}
                 </div>
                 <p className="text-[11px] text-slate-600">
                   {comparison.biggestDropIndicator.scoreA > 0 && comparison.biggestDropIndicator.scoreB > 0
-                    ? <>Indikator prioritas pendampingan: <strong>{comparison.biggestDropIndicator.nama}</strong> ({comparison.biggestDropIndicator.selisih >= 0 ? `+${comparison.biggestDropIndicator.selisih}` : comparison.biggestDropIndicator.selisih})</>
+                    ? <>Indikator prioritas pendampingan: <strong>{comparison.biggestDropIndicator.nama}</strong> ({comparison.biggestDropIndicator.selisih >= 0 ? `+${toScoreOutOf100(comparison.biggestDropIndicator.selisih)}` : toScoreOutOf100(comparison.biggestDropIndicator.selisih)})</>
                     : 'Belum ada indikator yang dapat dibandingkan.'}
                 </p>
               </div>
@@ -545,7 +554,7 @@ export const PerbandinganTriwulan: React.FC<PerbandinganTriwulanProps> = ({
               </h4>
             </div>
             <p className="text-xs text-slate-600 font-medium">
-              Visualisasi tren perkembangan nilai berdasarkan data riil dari Triwulan 1 s/d Triwulan 4 (Skala 1.0 - 5.0)
+              Visualisasi tren perkembangan nilai berdasarkan data riil dari Triwulan 1 s/d Triwulan 4 (Skala 0 - 100)
             </p>
           </div>
 
@@ -632,16 +641,16 @@ export const PerbandinganTriwulan: React.FC<PerbandinganTriwulanProps> = ({
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="label" stroke="#64748b" tick={{ fontSize: 11, fontWeight: 'bold' }} />
-                  <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} stroke="#64748b" tick={{ fontSize: 11 }} />
+                  <YAxis domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} tickFormatter={(value: number) => `${toScoreOutOf100(value)}`} stroke="#64748b" tick={{ fontSize: 11 }} />
                   <RechartsTooltip
-                    formatter={(val: any) => [val !== null ? `${val} / 5.0` : 'Data belum tersedia', 'Rerata Nilai']}
+                    formatter={(val: any) => [val !== null ? `${toScoreOutOf100(Number(val))} / 100` : 'Data belum tersedia', 'Rerata Nilai']}
                     contentStyle={{ backgroundColor: '#0f172a', color: '#fff', borderRadius: '8px', fontSize: '12px' }}
                   />
                   <ReferenceLine
                     y={3.5}
                     stroke="#f59e0b"
                     strokeDasharray="4 4"
-                    label={{ value: 'KKM 3.5', position: 'insideTopLeft', fill: '#d97706', fontSize: 10, fontWeight: 'bold' }}
+                    label={{ value: 'KKM 70', position: 'insideTopLeft', fill: '#d97706', fontSize: 10, fontWeight: 'bold' }}
                   />
                   <Area
                     type="monotone"
@@ -663,10 +672,10 @@ export const PerbandinganTriwulan: React.FC<PerbandinganTriwulanProps> = ({
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="label" stroke="#64748b" tick={{ fontSize: 11, fontWeight: 'bold' }} />
-                  <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} stroke="#64748b" tick={{ fontSize: 11 }} />
+                  <YAxis domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} tickFormatter={(value: number) => `${toScoreOutOf100(value)}`} stroke="#64748b" tick={{ fontSize: 11 }} />
                   <RechartsTooltip
                     formatter={(val: any) => [
-                      val !== null ? `${val} / 5.0` : 'Data belum tersedia',
+                      val !== null ? `${toScoreOutOf100(Number(val))} / 100` : 'Data belum tersedia',
                       ASPEK_LIST.find((a) => a.id === selectedChartAspectId)?.nama || 'Skor'
                     ]}
                     contentStyle={{ backgroundColor: '#0f172a', color: '#fff', borderRadius: '8px', fontSize: '12px' }}
@@ -675,7 +684,7 @@ export const PerbandinganTriwulan: React.FC<PerbandinganTriwulanProps> = ({
                     y={3.5}
                     stroke="#f59e0b"
                     strokeDasharray="4 4"
-                    label={{ value: 'KKM 3.5', position: 'insideTopLeft', fill: '#d97706', fontSize: 10, fontWeight: 'bold' }}
+                    label={{ value: 'KKM 70', position: 'insideTopLeft', fill: '#d97706', fontSize: 10, fontWeight: 'bold' }}
                   />
                   <Line
                     type="monotone"
@@ -695,9 +704,9 @@ export const PerbandinganTriwulan: React.FC<PerbandinganTriwulanProps> = ({
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="label" stroke="#64748b" tick={{ fontSize: 11, fontWeight: 'bold' }} />
-                  <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} stroke="#64748b" tick={{ fontSize: 11 }} />
+                  <YAxis domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} tickFormatter={(value: number) => `${toScoreOutOf100(value)}`} stroke="#64748b" tick={{ fontSize: 11 }} />
                   <RechartsTooltip
-                    formatter={(val: any, name: any) => [val !== null ? `${val} / 5.0` : 'Belum tersedia', name]}
+                    formatter={(val: any, name: any) => [val !== null ? `${toScoreOutOf100(Number(val))} / 100` : 'Belum tersedia', name]}
                     contentStyle={{ backgroundColor: '#0f172a', color: '#fff', borderRadius: '8px', fontSize: '11px' }}
                   />
                   <RechartsLegend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
@@ -780,14 +789,14 @@ export const PerbandinganTriwulan: React.FC<PerbandinganTriwulanProps> = ({
                           </div>
                         </td>
                         <td className="p-2 text-center border-r border-slate-300 font-mono font-bold">
-                          {asp.hasDataA ? `${asp.scoreA} (${asp.gradeA})` : <span className="text-slate-400">Belum ada</span>}
+                          {asp.hasDataA ? `${toScoreOutOf100(asp.scoreA)}/100 (${asp.gradeA})` : <span className="text-slate-400">Belum ada</span>}
                         </td>
                         <td className="p-2 text-center border-r border-slate-300 font-mono font-bold">
-                          {asp.hasDataB ? `${asp.scoreB} (${asp.gradeB})` : <span className="text-slate-400">Belum ada</span>}
+                          {asp.hasDataB ? `${toScoreOutOf100(asp.scoreB)}/100 (${asp.gradeB})` : <span className="text-slate-400">Belum ada</span>}
                         </td>
                         <td className="p-2 text-center border-r border-slate-300 font-mono font-black">
                           <span className={asp.status === 'NAIK' ? 'text-emerald-700' : asp.status === 'TURUN' ? 'text-rose-700' : 'text-slate-700'}>
-                            {asp.selisih >= 0 ? `+${asp.selisih}` : asp.selisih}
+                            {asp.selisih >= 0 ? `+${toScoreOutOf100(asp.selisih)}` : toScoreOutOf100(asp.selisih)} poin
                           </span>
                         </td>
                         <td className="p-2 text-center border-r border-slate-300">
@@ -833,15 +842,15 @@ export const PerbandinganTriwulan: React.FC<PerbandinganTriwulanProps> = ({
                             </td>
                             <td className="p-1.5 text-center border-r border-slate-200 font-mono">
                               <span className="font-bold text-slate-700">{ind.ratingA}</span>{' '}
-                              <span className="text-[10px] text-slate-500">({ind.scoreA}.0)</span>
+                              <span className="text-[10px] text-slate-500">({toScoreOutOf100(ind.scoreA)}/100)</span>
                             </td>
                             <td className="p-1.5 text-center border-r border-slate-200 font-mono">
                               <span className="font-bold text-slate-700">{ind.ratingB}</span>{' '}
-                              <span className="text-[10px] text-slate-500">({ind.scoreB}.0)</span>
+                              <span className="text-[10px] text-slate-500">({toScoreOutOf100(ind.scoreB)}/100)</span>
                             </td>
                             <td className="p-1.5 text-center border-r border-slate-200 font-mono font-bold">
                               <span className={ind.status === 'NAIK' ? 'text-emerald-700' : ind.status === 'TURUN' ? 'text-rose-700' : 'text-slate-600'}>
-                                {ind.selisih >= 0 ? `+${ind.selisih}` : ind.selisih}
+                                {ind.selisih >= 0 ? `+${toScoreOutOf100(ind.selisih)}` : toScoreOutOf100(ind.selisih)} poin
                               </span>
                             </td>
                             <td className="p-1.5 text-center border-r border-slate-200">
@@ -893,10 +902,10 @@ export const PerbandinganTriwulan: React.FC<PerbandinganTriwulanProps> = ({
                 <tr className="bg-slate-900 text-white text-center font-bold">
                   <th className="p-2 border-r border-slate-700 w-10">NO</th>
                   <th className="p-2 border-r border-slate-700 min-w-[180px] text-left">DIMENSI ASPEK</th>
-                  <th className="p-2 border-r border-slate-700 w-24 bg-amber-950/80">TRIWULAN 1</th>
-                  <th className="p-2 border-r border-slate-700 w-24 bg-emerald-950/80">TRIWULAN 2</th>
-                  <th className="p-2 border-r border-slate-700 w-24 bg-blue-950/80">TRIWULAN 3</th>
-                  <th className="p-2 border-r border-slate-700 w-24 bg-purple-950/80">TRIWULAN 4</th>
+                  <th className="p-2 border-r border-slate-700 w-24 bg-amber-950/80">TRIWULAN 1 (0-100)</th>
+                  <th className="p-2 border-r border-slate-700 w-24 bg-emerald-950/80">TRIWULAN 2 (0-100)</th>
+                  <th className="p-2 border-r border-slate-700 w-24 bg-blue-950/80">TRIWULAN 3 (0-100)</th>
+                  <th className="p-2 border-r border-slate-700 w-24 bg-purple-950/80">TRIWULAN 4 (0-100)</th>
                   <th className="p-2 border-r border-slate-700 w-28">TREN PERTUMBUHAN</th>
                   <th className="p-2 w-28">STATUS AKHIR</th>
                 </tr>
@@ -909,20 +918,20 @@ export const PerbandinganTriwulan: React.FC<PerbandinganTriwulanProps> = ({
                       {asp.nama}
                     </td>
                     <td className="p-2 text-center border-r border-slate-200 font-mono font-bold">
-                      {asp.t1 !== null ? `${asp.t1}` : <span className="text-slate-400">Belum ada</span>}
+                      {asp.t1 !== null ? `${toScoreOutOf100(asp.t1)}` : <span className="text-slate-400">Belum ada</span>}
                     </td>
                     <td className="p-2 text-center border-r border-slate-200 font-mono font-bold">
-                      {asp.t2 !== null ? `${asp.t2}` : <span className="text-slate-400">Belum ada</span>}
+                      {asp.t2 !== null ? `${toScoreOutOf100(asp.t2)}` : <span className="text-slate-400">Belum ada</span>}
                     </td>
                     <td className="p-2 text-center border-r border-slate-200 font-mono font-bold">
-                      {asp.t3 !== null ? `${asp.t3}` : <span className="text-slate-400">Belum ada</span>}
+                      {asp.t3 !== null ? `${toScoreOutOf100(asp.t3)}` : <span className="text-slate-400">Belum ada</span>}
                     </td>
                     <td className="p-2 text-center border-r border-slate-200 font-mono font-bold">
-                      {asp.t4 !== null ? `${asp.t4}` : <span className="text-slate-400">Belum ada</span>}
+                      {asp.t4 !== null ? `${toScoreOutOf100(asp.t4)}` : <span className="text-slate-400">Belum ada</span>}
                     </td>
                     <td className="p-2 text-center border-r border-slate-200 font-mono font-black">
                       <span className={asp.statusAkhir === 'NAIK' ? 'text-emerald-700' : asp.statusAkhir === 'TURUN' ? 'text-rose-700' : 'text-slate-700'}>
-                        {asp.selisihTotal >= 0 ? `+${asp.selisihTotal}` : asp.selisihTotal}
+                        {asp.selisihTotal >= 0 ? `+${toScoreOutOf100(asp.selisihTotal)}` : toScoreOutOf100(asp.selisihTotal)}
                       </span>
                     </td>
                     <td className="p-2 text-center">

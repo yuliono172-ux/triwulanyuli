@@ -60,7 +60,8 @@ import {
   TriwulanKey,
   TRIWULAN_OPTIONS,
   StudentRecord,
-  SiswaAssessmentRecord
+  SiswaAssessmentRecord,
+  toScoreOutOf100
 } from './types/rapor';
 import {
   INITIAL_MASTER_STUDENTS,
@@ -605,15 +606,15 @@ const getStudentSpiderAnalysis = (siswa: SiswaData): SpiderAnalysisResult => {
     if (!hasData) {
       explanation = 'Data penilaian untuk dimensi ini belum diisi.';
     } else if (grade === 'Exceptional') {
-      explanation = `Capaian luar biasa (skor ${score} / 5.0). Seluruh indikator dikuasai dengan konsisten melampaui harapan usia.`;
+      explanation = `Capaian luar biasa (skor ${toScoreOutOf100(score)} / 100). Seluruh indikator dikuasai dengan konsisten melampaui harapan usia.`;
     } else if (grade === 'A') {
-      explanation = `Capaian sangat baik (skor ${score} / 5.0). Menunjukkan keunggulan menonjol dengan kemandirian tinggi.`;
+      explanation = `Capaian sangat baik (skor ${toScoreOutOf100(score)} / 100). Menunjukkan keunggulan menonjol dengan kemandirian tinggi.`;
     } else if (grade === 'B') {
-      explanation = `Capaian berkembang sesuai tahapan (skor ${score} / 5.0). Karakter dan keterampilan berkembang stabil.`;
+      explanation = `Capaian berkembang sesuai tahapan (skor ${toScoreOutOf100(score)} / 100). Karakter dan keterampilan berkembang stabil.`;
     } else if (grade === 'C') {
-      explanation = `Mulai berkembang (skor ${score} / 5.0). Memerlukan stimulasi aktif dan latihan bertahap.`;
+      explanation = `Mulai berkembang (skor ${toScoreOutOf100(score)} / 100). Memerlukan stimulasi aktif dan latihan bertahap.`;
     } else {
-      explanation = `Perlu pendampingan khusus (skor ${score} / 5.0). Memerlukan bimbingan intensif dan kerjasama aktif orang tua di rumah.`;
+      explanation = `Perlu pendampingan khusus (skor ${toScoreOutOf100(score)} / 100). Memerlukan bimbingan intensif dan kerjasama aktif orang tua di rumah.`;
     }
 
     return {
@@ -3056,7 +3057,7 @@ export default function App() {
       return `
         <text x="${x}" y="${y}" text-anchor="${anchor}" font-size="10.5" font-weight="bold" fill="#0f172a" font-family="sans-serif">
           ${asp.nama}
-          <tspan font-size="9.5" fill="#0d9488" font-weight="900"> (${asp.score})</tspan>
+          <tspan font-size="9.5" fill="#0d9488" font-weight="900"> (${toScoreOutOf100(asp.score)})</tspan>
         </text>
       `;
     }).join('');
@@ -3066,7 +3067,7 @@ export default function App() {
         <td style="padding: 6px 8px; font-weight: bold; text-align: center; border-right: 1px solid #cbd5e1;">${asp.no}</td>
         <td style="padding: 6px 8px; font-weight: 800; text-transform: uppercase; font-size: 11px; border-right: 1px solid #cbd5e1;">${asp.nama}</td>
         <td style="padding: 6px 8px; font-size: 10.5px; color: #475569; border-right: 1px solid #cbd5e1;">${asp.kategori}</td>
-        <td style="padding: 6px 8px; font-weight: 900; text-align: center; font-size: 12px; color: #0d9488; border-right: 1px solid #cbd5e1;">${asp.score} / 5.0</td>
+        <td style="padding: 6px 8px; font-weight: 900; text-align: center; font-size: 12px; color: #0d9488; border-right: 1px solid #cbd5e1;">${toScoreOutOf100(asp.score)} / 100</td>
         <td style="padding: 6px 8px; font-weight: bold; text-align: center; font-size: 11px; border-right: 1px solid #cbd5e1;">${asp.grade}</td>
         <td style="padding: 6px 8px; font-size: 10px; color: #334155;">${asp.explanation}</td>
       </tr>
@@ -3136,8 +3137,8 @@ export default function App() {
       ${labels}
     </svg>
     <div style="font-size: 10px; font-weight: bold; margin-top: 4px; color: #475569;">
-      <span style="color: #0d9488;">■ Capaian Riil (${analysis.averageScore})</span> &nbsp;•&nbsp; 
-      <span style="color: #6366f1;">- - Proyeksi Potensi ${prediction.targetQuarterShort} (${prediction.predictedAverageScore})</span>
+      <span style="color: #0d9488;">■ Capaian Riil (${toScoreOutOf100(analysis.averageScore)})</span> &nbsp;•&nbsp;
+      <span style="color: #6366f1;">- - Proyeksi Potensi ${prediction.targetQuarterShort} (${toScoreOutOf100(prediction.predictedAverageScore)})</span>
     </div>
   </div>
 
@@ -3145,17 +3146,17 @@ export default function App() {
   <div style="display: flex; gap: 8px; margin-bottom: 12px; text-align: center;">
     <div style="flex: 1; border: 1px solid #0d9488; background: #f0fdfa; border-radius: 8px; padding: 8px;">
       <div style="font-size: 10px; color: #0f766e; font-weight: bold; text-transform: uppercase;">Skor Rerata Kini</div>
-      <div style="font-size: 18px; font-weight: 900; color: #0d9488;">${analysis.averageScore} <span style="font-size: 11px;">/ 5.0</span></div>
+      <div style="font-size: 18px; font-weight: 900; color: #0d9488;">${toScoreOutOf100(analysis.averageScore)} <span style="font-size: 11px;">/ 100</span></div>
       <div style="font-size: 10px; font-weight: bold; color: #115e59;">Predikat: ${analysis.overallGrade}</div>
     </div>
     <div style="flex: 1; border: 1px solid #6366f1; background: #eef2ff; border-radius: 8px; padding: 8px;">
       <div style="font-size: 10px; color: #4338ca; font-weight: bold; text-transform: uppercase;">Estimasi ${prediction.targetQuarterShort}</div>
-      <div style="font-size: 18px; font-weight: 900; color: #4f46e5;">${prediction.predictedAverageScore} <span style="font-size: 11px;">/ 5.0</span></div>
-      <div style="font-size: 10px; font-weight: bold; color: #3730a3;">Prospek: ${prediction.averageDiff >= 0 ? '+' : ''}${prediction.averageDiff} (${prediction.predictedOverallGrade})</div>
+      <div style="font-size: 18px; font-weight: 900; color: #4f46e5;">${toScoreOutOf100(prediction.predictedAverageScore)} <span style="font-size: 11px;">/ 100</span></div>
+      <div style="font-size: 10px; font-weight: bold; color: #3730a3;">Prospek: ${prediction.averageDiff >= 0 ? '+' : ''}${toScoreOutOf100(prediction.averageDiff)} poin (${prediction.predictedOverallGrade})</div>
     </div>
     <div style="flex: 1; border: 1px solid #16a34a; background: #f0fdf4; border-radius: 8px; padding: 8px;">
       <div style="font-size: 10px; color: #15803d; font-weight: bold; text-transform: uppercase;">Akselerasi Tertinggi</div>
-      <div style="font-size: 12px; font-weight: 900; color: #166534; margin-top: 4px;">${prediction.topAcceleratingAspects[0]?.nama || '-'} (+${prediction.topAcceleratingAspects[0]?.scoreDiff})</div>
+      <div style="font-size: 12px; font-weight: 900; color: #166534; margin-top: 4px;">${prediction.topAcceleratingAspects[0]?.nama || '-'} (+${toScoreOutOf100(prediction.topAcceleratingAspects[0]?.scoreDiff ?? 0)} poin)</div>
     </div>
     <div style="flex: 1; border: 1px solid #ea580c; background: #fff7ed; border-radius: 8px; padding: 8px;">
       <div style="font-size: 10px; color: #c2410c; font-weight: bold; text-transform: uppercase;">Fokus Pengawalan</div>
@@ -3187,7 +3188,7 @@ export default function App() {
         <th style="padding: 5px; width: 30px;">NO</th>
         <th style="padding: 5px; width: 120px;">DIMENSI ASPEK</th>
         <th style="padding: 5px; width: 140px;">KATEGORI</th>
-        <th style="padding: 5px; width: 80px;">SKOR (1-5)</th>
+        <th style="padding: 5px; width: 80px;">SKOR (0-100)</th>
         <th style="padding: 5px; width: 80px;">PREDIKAT</th>
         <th style="padding: 5px; text-align: left;">KETERANGAN CAPAIAN</th>
       </tr>
@@ -4051,7 +4052,7 @@ export default function App() {
 
                       <div className="mt-3 flex items-baseline justify-between">
                         <div className="text-2xl font-black text-cyan-800">
-                          {overallAverage !== null ? overallAverage : '-'} <span className="text-xs text-slate-500">/ 5.0</span>
+                          {overallAverage !== null ? toScoreOutOf100(overallAverage) : '-'} <span className="text-xs text-slate-500">/ 100</span>
                         </div>
                         <div className="text-xs font-black px-2.5 py-1 rounded-lg bg-slate-900 text-white uppercase shadow-xs">
                           PREDIKAT: {overallGrade}
@@ -4068,7 +4069,7 @@ export default function App() {
 
                     <div className="mt-3 pt-2.5 border-t border-slate-200 text-[11px] text-slate-600 flex items-center justify-between">
                       <span className="font-semibold truncate">
-                        {highestAspect ? `Puncak Capaian: ${highestAspect.nama} (${highestAspect.avgScore})` : 'Data penilaian siap diinput.'}
+                        {highestAspect ? `Puncak Capaian: ${highestAspect.nama} (${highestAspect.avgScore !== null ? toScoreOutOf100(highestAspect.avgScore) : '—'})` : 'Data penilaian siap diinput.'}
                       </span>
                     </div>
                   </div>
@@ -4110,7 +4111,7 @@ export default function App() {
                               <div className="flex items-center justify-between font-bold text-emerald-800 truncate">
                                 <span className="truncate">{prevComparison.highestGrowthAspect.nama}</span>
                                 <span className="shrink-0 font-mono text-[10px] bg-emerald-100 px-1.5 rounded">
-                                  {prevComparison.highestGrowthAspect.scoreA} → {prevComparison.highestGrowthAspect.scoreB} ({prevComparison.highestGrowthAspect.selisih >= 0 ? `+${prevComparison.highestGrowthAspect.selisih}` : prevComparison.highestGrowthAspect.selisih})
+                                  {toScoreOutOf100(prevComparison.highestGrowthAspect.scoreA)} → {toScoreOutOf100(prevComparison.highestGrowthAspect.scoreB)} ({prevComparison.highestGrowthAspect.selisih >= 0 ? `+${toScoreOutOf100(prevComparison.highestGrowthAspect.selisih)}` : toScoreOutOf100(prevComparison.highestGrowthAspect.selisih)})
                                 </span>
                               </div>
                             )}
@@ -4118,7 +4119,7 @@ export default function App() {
                               <div className="flex items-center justify-between font-bold text-rose-800 truncate">
                                 <span className="truncate">{prevComparison.biggestDropAspect.nama}</span>
                                 <span className="shrink-0 font-mono text-[10px] bg-rose-100 px-1.5 rounded">
-                                  {prevComparison.biggestDropAspect.scoreA} → {prevComparison.biggestDropAspect.scoreB} ({prevComparison.biggestDropAspect.selisih})
+                                  {toScoreOutOf100(prevComparison.biggestDropAspect.scoreA)} → {toScoreOutOf100(prevComparison.biggestDropAspect.scoreB)} ({toScoreOutOf100(prevComparison.biggestDropAspect.selisih)})
                                 </span>
                               </div>
                             )}
@@ -4208,8 +4209,8 @@ export default function App() {
                             {/* Nilai / Rata-rata Aspek */}
                             <div className="mt-3 flex items-baseline justify-between">
                               <div className="text-xl font-black text-slate-900">
-                                {asp.avgScore !== null ? asp.avgScore : <span className="text-xs font-bold text-slate-400 italic">Belum Dinilai</span>}
-                                {asp.avgScore !== null && <span className="text-xs text-slate-500 font-normal"> / 5.0</span>}
+                                {asp.avgScore !== null ? toScoreOutOf100(asp.avgScore) : <span className="text-xs font-bold text-slate-400 italic">Belum Dinilai</span>}
+                                {asp.avgScore !== null && <span className="text-xs text-slate-500 font-normal"> / 100</span>}
                               </div>
 
                               {asp.compItem && asp.compItem.hasDataA && asp.compItem.hasDataB && (
@@ -4218,7 +4219,7 @@ export default function App() {
                                   asp.compItem.selisih < 0 ? 'bg-rose-100 text-rose-800' :
                                   'bg-slate-100 text-slate-700'
                                 }`}>
-                                  {asp.compItem.selisih >= 0 ? `+${asp.compItem.selisih}` : asp.compItem.selisih} {asp.compItem.statusSymbol}
+                                  {asp.compItem.selisih >= 0 ? `+${toScoreOutOf100(asp.compItem.selisih)}` : toScoreOutOf100(asp.compItem.selisih)} poin {asp.compItem.statusSymbol}
                                 </span>
                               )}
                             </div>
@@ -4352,7 +4353,7 @@ export default function App() {
                               Indeks Capaian Rerata
                             </span>
                             <div className="text-xl font-black text-teal-900 my-0.5">
-                              {overallAverage !== null ? overallAverage : '-'} / 5.0
+                              {overallAverage !== null ? toScoreOutOf100(overallAverage) : '-'} / 100
                             </div>
                             <span className="text-[10px] font-bold text-teal-700">
                               Predikat: {overallGrade}
@@ -4362,11 +4363,11 @@ export default function App() {
                           <div className="text-[11px] text-slate-600 space-y-1">
                             <div className="flex items-center justify-between">
                               <span>Dimensi Tertinggi:</span>
-                              <span className="font-bold text-emerald-700">{highestAspect ? `${highestAspect.nama} (${highestAspect.avgScore})` : '-'}</span>
+                              <span className="font-bold text-emerald-700">{highestAspect ? `${highestAspect.nama} (${highestAspect.avgScore !== null ? toScoreOutOf100(highestAspect.avgScore) : '—'})` : '-'}</span>
                             </div>
                             <div className="flex items-center justify-between">
                               <span>Dimensi Terendah:</span>
-                              <span className="font-bold text-rose-700">{lowestAspect ? `${lowestAspect.nama} (${lowestAspect.avgScore})` : '-'}</span>
+                              <span className="font-bold text-rose-700">{lowestAspect ? `${lowestAspect.nama} (${lowestAspect.avgScore !== null ? toScoreOutOf100(lowestAspect.avgScore) : '—'})` : '-'}</span>
                             </div>
                           </div>
                         </div>
@@ -4404,7 +4405,7 @@ export default function App() {
                             </span>
                             <p className="text-slate-700 text-[11px] mt-0.5">
                               {lowestAspect ? (
-                                <>Dimensi <strong className="text-rose-900">{lowestAspect.nama}</strong> memiliki skor {lowestAspect.avgScore} / 5.0 (Predikat: {lowestAspect.grade}). {lowestAspect.saranKelemahan}</>
+                                <>Dimensi <strong className="text-rose-900">{lowestAspect.nama}</strong> memiliki skor {lowestAspect.avgScore !== null ? toScoreOutOf100(lowestAspect.avgScore) : '—'} / 100 (Predikat: {lowestAspect.grade}). {lowestAspect.saranKelemahan}</>
                               ) : 'Belum ada data skor yang diinput.'}
                             </p>
                           </div>
@@ -4419,7 +4420,7 @@ export default function App() {
                                 Aspek dengan Kenaikan Terbesar:
                               </span>
                               <p className="text-slate-700 text-[11px] mt-0.5">
-                                Dimensi <strong className="text-emerald-900">{prevComparison.highestGrowthAspect.nama}</strong> meningkat signifikan dari {prevComparison.highestGrowthAspect.scoreA} menjadi {prevComparison.highestGrowthAspect.scoreB} (+{prevComparison.highestGrowthAspect.selisih}).
+                                Dimensi <strong className="text-emerald-900">{prevComparison.highestGrowthAspect.nama}</strong> meningkat signifikan dari {toScoreOutOf100(prevComparison.highestGrowthAspect.scoreA)} menjadi {toScoreOutOf100(prevComparison.highestGrowthAspect.scoreB)} (+{toScoreOutOf100(prevComparison.highestGrowthAspect.selisih)} poin).
                               </p>
                             </div>
                           </div>
@@ -4434,7 +4435,7 @@ export default function App() {
                                 Aspek dengan Penurunan Capaian:
                               </span>
                               <p className="text-slate-700 text-[11px] mt-0.5">
-                                Dimensi <strong className="text-amber-900">{prevComparison.biggestDropAspect.nama}</strong> mengalami penurunan dari {prevComparison.biggestDropAspect.scoreA} ke {prevComparison.biggestDropAspect.scoreB} ({prevComparison.biggestDropAspect.selisih}). Disarankan penguatan pembiasaan.
+                                Dimensi <strong className="text-amber-900">{prevComparison.biggestDropAspect.nama}</strong> mengalami penurunan dari {toScoreOutOf100(prevComparison.biggestDropAspect.scoreA)} ke {toScoreOutOf100(prevComparison.biggestDropAspect.scoreB)} ({toScoreOutOf100(prevComparison.biggestDropAspect.selisih)} poin). Disarankan penguatan pembiasaan.
                               </p>
                             </div>
                           </div>
@@ -6680,7 +6681,7 @@ export default function App() {
                         <div className="bg-teal-50 border-2 border-teal-500 rounded-xl p-3 shadow-xs">
                           <span className="text-[10px] font-extrabold text-teal-800 uppercase tracking-wider block">Indeks Capaian Rerata</span>
                           <div className="text-2xl font-black text-teal-700 my-0.5">
-                            {spiderAnalysis.averageScore} <span className="text-xs text-slate-500">/ 5.0</span>
+                            {toScoreOutOf100(spiderAnalysis.averageScore)} <span className="text-xs text-slate-500">/ 100</span>
                           </div>
                           <span className="inline-block px-2.5 py-0.5 rounded-full bg-teal-600 text-white text-[11px] font-black uppercase">
                             Predikat {spiderAnalysis.overallGrade} ({spiderAnalysis.averagePercentage}%)
@@ -6693,7 +6694,7 @@ export default function App() {
                             {spiderAnalysis.topStrengths.map(s => s.nama).slice(0, 2).join(' & ')}
                           </div>
                           <span className="text-[11px] text-emerald-800 font-semibold block">
-                            Skor tertinggi: {spiderAnalysis.topStrengths[0]?.score || 5.0} / 5.0
+                            Skor tertinggi: {toScoreOutOf100(spiderAnalysis.topStrengths[0]?.score ?? 5)} / 100
                           </span>
                         </div>
 
@@ -6791,7 +6792,7 @@ export default function App() {
                                   <span className={`px-1.5 py-0.2 rounded text-[10px] font-black ${
                                     asp.score >= 4 ? 'bg-emerald-500 text-white' : asp.score >= 3 ? 'bg-blue-500 text-white' : 'bg-amber-500 text-white'
                                   }`}>
-                                    {asp.score}
+                                    {toScoreOutOf100(asp.score)}
                                   </span>
                                 </button>
                               );
@@ -6843,7 +6844,7 @@ export default function App() {
                                         fontWeight="bold"
                                         fill="#64748b"
                                       >
-                                        {lvl}.0
+                                        {toScoreOutOf100(lvl)}
                                       </text>
                                     </g>
                                   );
@@ -6967,7 +6968,7 @@ export default function App() {
                                           fontWeight="900"
                                           fill={p.score >= 4 ? '#16a34a' : p.score >= 3 ? '#2563eb' : '#d97706'}
                                         >
-                                          {' '}({p.score})
+                                          {' '}({toScoreOutOf100(p.score)})
                                         </tspan>
                                       </text>
                                     </g>
@@ -6999,12 +7000,12 @@ export default function App() {
                             <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-bold mt-2">
                               <div className="flex items-center gap-1.5 text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
                                 <span className="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
-                                <span>Capaian Riil ({spiderAnalysis.averageScore} / 5.0)</span>
+                                <span>Capaian Riil ({toScoreOutOf100(spiderAnalysis.averageScore)} / 100)</span>
                               </div>
                               {showPredictionInSpider && (
                                 <div className="flex items-center gap-1.5 text-indigo-800 bg-indigo-50 px-2.5 py-0.5 rounded border border-indigo-200">
                                   <span className="w-4 h-0.5 border-t-2 border-dashed border-indigo-600 inline-block"></span>
-                                  <span>Proyeksi Potensi {predictionData.targetQuarterShort} ({predictionData.predictedAverageScore} / 5.0)</span>
+                                  <span>Proyeksi Potensi {predictionData.targetQuarterShort} ({toScoreOutOf100(predictionData.predictedAverageScore)} / 100)</span>
                                 </div>
                               )}
                             </div>
@@ -7037,7 +7038,7 @@ export default function App() {
                               <div className="flex items-center justify-between text-xs mt-2">
                                 <span className="text-slate-600 font-semibold">Skor Capaian Dimensi:</span>
                                 <span className="text-lg font-black text-teal-700">
-                                  {currentAspect.score} <span className="text-xs text-slate-500 font-semibold">/ 5.0 ({currentAspect.percentage}%)</span>
+                                  {toScoreOutOf100(currentAspect.score)} <span className="text-xs text-slate-500 font-semibold">/ 100 ({currentAspect.percentage}%)</span>
                                 </span>
                               </div>
                               <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden mt-1">
@@ -7087,7 +7088,7 @@ export default function App() {
                                       ind.rating === 'C' ? 'bg-amber-100 text-amber-800 border border-amber-300' :
                                       'bg-rose-100 text-rose-800 border border-rose-300'
                                     }`}>
-                                      {ind.rating} ({ind.score}.0)
+                                      {ind.rating} ({toScoreOutOf100(ind.score)}/100)
                                     </span>
                                   </div>
                                 ))}
@@ -7126,7 +7127,7 @@ export default function App() {
                                   onClick={() => setSelectedSpiderAspect(s.id)}
                                   className="px-2.5 py-1 rounded-md bg-white border border-emerald-300 text-emerald-900 text-xs font-bold shadow-2xs cursor-pointer hover:bg-emerald-100 transition"
                                 >
-                                  ✓ {s.nama} ({s.score} / 5.0) - Predikat {s.grade}
+                                  ✓ {s.nama} ({toScoreOutOf100(s.score)} / 100) - Predikat {s.grade}
                                 </span>
                               ))}
                             </div>
@@ -7158,7 +7159,7 @@ export default function App() {
                                   onClick={() => setSelectedSpiderAspect(w.id)}
                                   className="px-2.5 py-1 rounded-md bg-white border border-amber-300 text-amber-900 text-xs font-bold shadow-2xs cursor-pointer hover:bg-amber-100 transition"
                                 >
-                                  ⚠️ {w.nama} ({w.score} / 5.0) - Predikat {w.grade}
+                                  ⚠️ {w.nama} ({toScoreOutOf100(w.score)} / 100) - Predikat {w.grade}
                                 </span>
                               ))}
                             </div>
@@ -7212,7 +7213,7 @@ export default function App() {
                           <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
                             <span className="text-[10px] font-bold text-slate-500 uppercase block">Capaian Terkini ({predictionData.currentQuarterLabel.split(' ')[0]})</span>
                             <div className="text-xl font-black text-slate-700 mt-0.5">
-                              {predictionData.currentOverallGrade === '-' ? '—' : predictionData.currentAverageScore} <span className="text-[10px] font-normal text-slate-500">/ 5.0</span>
+                              {predictionData.currentOverallGrade === '-' ? '—' : toScoreOutOf100(predictionData.currentAverageScore)} <span className="text-[10px] font-normal text-slate-500">/ 100</span>
                             </div>
                             <span className="text-[10px] text-slate-600 font-semibold block">
                               Predikat: <strong className="text-slate-800">{predictionData.currentOverallGrade}</strong>
@@ -7222,7 +7223,7 @@ export default function App() {
                           <div className="bg-white p-3 rounded-xl border-2 border-indigo-400 shadow-2xs">
                             <span className="text-[10px] font-bold text-indigo-700 uppercase block">Estimasi Skor Berikutnya</span>
                             <div className="text-xl font-black text-indigo-700 mt-0.5">
-                              {predictionData.predictedOverallGrade === '-' ? '—' : predictionData.predictedAverageScore} <span className="text-[10px] font-normal text-slate-500">/ 5.0</span>
+                              {predictionData.predictedOverallGrade === '-' ? '—' : toScoreOutOf100(predictionData.predictedAverageScore)} <span className="text-[10px] font-normal text-slate-500">/ 100</span>
                             </div>
                             <span className="text-[10px] text-indigo-900 font-bold block">
                               Prospek Predikat: <strong className="text-indigo-800">{predictionData.predictedOverallGrade}</strong>
@@ -7238,7 +7239,7 @@ export default function App() {
                             <div className={`text-xl font-black mt-0.5 flex items-center gap-1 ${
                               predictionData.averageDiff >= 0 ? 'text-emerald-700' : 'text-rose-700'
                             }`}>
-                              <span>{predictionData.averageDiff >= 0 ? `+${predictionData.averageDiff}` : predictionData.averageDiff}</span>
+                              <span>{predictionData.averageDiff >= 0 ? `+${toScoreOutOf100(predictionData.averageDiff)}` : toScoreOutOf100(predictionData.averageDiff)} poin</span>
                               <span className="text-xs font-bold">({predictionData.averagePercentChange >= 0 ? `+${predictionData.averagePercentChange}` : predictionData.averagePercentChange}%)</span>
                             </div>
                             <span className="text-[10px] font-black uppercase tracking-wider block">
@@ -7252,7 +7253,7 @@ export default function App() {
                               {predictionData.topAcceleratingAspects[0]?.nama || '-'}
                             </div>
                             <span className="text-[10px] text-emerald-600 font-black block">
-                              +{predictionData.topAcceleratingAspects[0]?.scoreDiff} poin (+{predictionData.topAcceleratingAspects[0]?.percentChange}%)
+                              +{toScoreOutOf100(predictionData.topAcceleratingAspects[0]?.scoreDiff ?? 0)} poin (+{predictionData.topAcceleratingAspects[0]?.percentChange}%)
                             </span>
                           </div>
                         </div>
@@ -7286,7 +7287,7 @@ export default function App() {
                                   <div className="flex items-center justify-between font-bold">
                                     <span className="text-slate-900">{asp.no}. {asp.nama}</span>
                                     <span className="text-emerald-700 font-black bg-emerald-100 px-2 py-0.5 rounded text-[11px]">
-                                      {asp.currentScore} ➔ {asp.predictedScore} (+{asp.scoreDiff})
+                                      {toScoreOutOf100(asp.currentScore)} ➔ {toScoreOutOf100(asp.predictedScore)} (+{toScoreOutOf100(asp.scoreDiff)} poin)
                                     </span>
                                   </div>
                                   <p className="text-[11px] text-slate-600 leading-normal">
@@ -7311,7 +7312,7 @@ export default function App() {
                                   <div className="flex items-center justify-between font-bold">
                                     <span className="text-slate-900">{asp.no}. {asp.nama}</span>
                                     <span className="text-amber-800 font-black bg-amber-100 px-2 py-0.5 rounded text-[11px]">
-                                      Estimasi {asp.predictedScore} ({asp.predictedGrade})
+                                      Estimasi {toScoreOutOf100(asp.predictedScore)} ({asp.predictedGrade})
                                     </span>
                                   </div>
                                   <p className="text-[11px] text-slate-600 leading-normal">
@@ -7329,7 +7330,7 @@ export default function App() {
                             <span className="uppercase font-black text-xs text-indigo-950">
                               📊 Matriks Estimasi Capaian 9 Dimensi (Saat Ini vs Target Prediksi):
                             </span>
-                            <span className="text-[11px] text-slate-500">Skala Penilaian 1.0 - 5.0</span>
+                            <span className="text-[11px] text-slate-500">Skala Penilaian 0 - 100</span>
                           </div>
                           <div className="overflow-x-auto border border-indigo-200 rounded-xl bg-white shadow-2xs">
                             <table className="w-full text-xs border-collapse">
@@ -7350,15 +7351,15 @@ export default function App() {
                                     <td className="p-2 text-center font-bold text-slate-600 border-r border-slate-200">{asp.no}</td>
                                     <td className="p-2 font-black text-slate-900 uppercase border-r border-slate-200">{asp.nama}</td>
                                     <td className="p-2 text-center font-bold text-slate-700 border-r border-slate-200">
-                                      {asp.hasData ? `${asp.currentScore} (${asp.currentGrade})` : 'Belum ada data'}
+                                      {asp.hasData ? `${toScoreOutOf100(asp.currentScore)} (${asp.currentGrade})` : 'Belum ada data'}
                                     </td>
                                     <td className="p-2 text-center font-black text-indigo-700 bg-indigo-50/60 border-r border-slate-200">
-                                      {asp.hasData ? `${asp.predictedScore} (${asp.predictedGrade})` : '—'}
+                                      {asp.hasData ? `${toScoreOutOf100(asp.predictedScore)} (${asp.predictedGrade})` : '—'}
                                     </td>
                                     <td className={`p-2 text-center font-black border-r border-slate-200 ${
                                       asp.scoreDiff > 0 ? 'text-emerald-700' : asp.scoreDiff < 0 ? 'text-rose-700' : 'text-slate-600'
                                     }`}>
-                                      {asp.scoreDiff > 0 ? `+${asp.scoreDiff}` : asp.scoreDiff}
+                                      {asp.scoreDiff > 0 ? `+${toScoreOutOf100(asp.scoreDiff)}` : toScoreOutOf100(asp.scoreDiff)}
                                     </td>
                                     <td className="p-2 text-center border-r border-slate-200">
                                       <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
@@ -7504,7 +7505,7 @@ export default function App() {
                               {Number(activeTriwulan.slice(1)) > 1 ? `Triwulan ${Number(activeTriwulan.slice(1)) - 1} (Lalu)` : 'Periode Sebelumnya'}
                             </span>
                             <div className="text-lg font-black text-slate-700 mt-0.5">
-                              {trendData.prevRerata ?? '—'} <span className="text-[10px] font-normal text-slate-500">/ 5.0</span>
+                              {trendData.prevRerata !== null ? toScoreOutOf100(trendData.prevRerata) : '—'} <span className="text-[10px] font-normal text-slate-500">/ 100</span>
                             </div>
                             <span className="text-[10px] text-slate-500 font-semibold block">Periode sebelumnya</span>
                           </div>
@@ -7512,7 +7513,7 @@ export default function App() {
                           <div className="bg-white p-2.5 rounded-xl border border-teal-300 shadow-2xs">
                             <span className="text-[10px] font-bold text-teal-700 uppercase block">Triwulan {activeTriwulan.slice(1)} (Saat Ini)</span>
                             <div className="text-lg font-black text-teal-700 mt-0.5">
-                              {trendData.currentRerata ?? '—'} <span className="text-[10px] font-normal text-slate-500">/ 5.0</span>
+                              {trendData.currentRerata !== null ? toScoreOutOf100(trendData.currentRerata) : '—'} <span className="text-[10px] font-normal text-slate-500">/ 100</span>
                             </div>
                             <span className="text-[10px] text-teal-600 font-semibold block">Capaian terkini</span>
                           </div>
@@ -7531,7 +7532,7 @@ export default function App() {
                               trendData.isOverallUp === true ? 'text-emerald-700' : trendData.isOverallUp === false ? 'text-rose-700' : 'text-slate-700'
                             }`}>
                               {trendData.isOverallUp === true ? <TrendingUp className="w-4 h-4" /> : trendData.isOverallUp === false ? <TrendingDown className="w-4 h-4" /> : null}
-                              <span>{trendData.overallDiff === null ? '—' : trendData.isOverallUp ? `+${trendData.overallDiff}` : trendData.overallDiff}</span>
+                              <span>{trendData.overallDiff === null ? '—' : trendData.isOverallUp ? `+${toScoreOutOf100(trendData.overallDiff)}` : toScoreOutOf100(trendData.overallDiff)} poin</span>
                               <span className="text-xs font-bold">({trendData.overallPercent === null ? '—' : trendData.overallPercent > 0 ? `+${trendData.overallPercent}` : trendData.overallPercent}%)</span>
                             </div>
                             <span className="text-[10px] font-medium block">
@@ -7546,7 +7547,7 @@ export default function App() {
                             </div>
                             <span className="text-[10px] text-emerald-600 font-black block">
                               {trendData.highestGrowthDimension?.selisih !== null && trendData.highestGrowthDimension?.selisih !== undefined
-                                ? `${trendData.highestGrowthDimension.selisih >= 0 ? '+' : ''}${trendData.highestGrowthDimension.selisih} poin (${trendData.highestGrowthDimension.persen ?? 0}%)`
+                                ? `${trendData.highestGrowthDimension.selisih >= 0 ? '+' : ''}${toScoreOutOf100(trendData.highestGrowthDimension.selisih)} poin (${trendData.highestGrowthDimension.persen ?? 0}%)`
                                 : 'Belum ada data pembanding'}
                             </span>
                           </div>
@@ -7578,8 +7579,8 @@ export default function App() {
                           {trendChartMode === 'area' && (
                             <div className="space-y-1">
                               <div className="flex items-center justify-between text-xs text-slate-500 font-semibold px-1">
-                                <span>Kurva Skor Rerata Perkembangan Siswa (Skala 1.0 - 5.0)</span>
-                                <span className="text-amber-600 font-bold">Garis Putus-Putus: Standar KKM (3.5)</span>
+                                <span>Kurva Skor Rerata Perkembangan Siswa (Skala 0 - 100)</span>
+                                <span className="text-amber-600 font-bold">Garis Putus-Putus: Standar KKM (70)</span>
                               </div>
                               <div className="w-full h-[250px] sm:h-[280px]">
                                 <ResponsiveContainer width="100%" height="100%">
@@ -7600,13 +7601,14 @@ export default function App() {
                                       tick={{ fontSize: 11, fontWeight: 'bold' }}
                                     />
                                     <YAxis
-                                      domain={[1, 5]}
-                                      ticks={[1, 2, 3, 4, 5]}
+                                      domain={[0, 5]}
+                                      ticks={[0, 1, 2, 3, 4, 5]}
+                                      tickFormatter={(value: number) => `${toScoreOutOf100(value)}`}
                                       stroke="#64748b"
                                       tick={{ fontSize: 11 }}
                                     />
                                     <RechartsTooltip
-                                      formatter={(val: any) => [`${val} / 5.0`, 'Skor Rerata']}
+                                      formatter={(val: any) => [`${toScoreOutOf100(Number(val))} / 100`, 'Skor Rerata']}
                                       labelFormatter={(lbl: any) => {
                                         const q = trendData.quarters.find((x) => x.periode === lbl);
                                         return q ? `${lbl} - ${q.label}` : lbl;
@@ -7624,7 +7626,7 @@ export default function App() {
                                       stroke="#f59e0b"
                                       strokeDasharray="4 4"
                                       label={{
-                                        value: 'KKM 3.5 (Standar Baik)',
+                                        value: 'KKM 70 (Standar Baik)',
                                         position: 'insideTopLeft',
                                         fill: '#d97706',
                                         fontSize: 10,
@@ -7651,7 +7653,7 @@ export default function App() {
                             <div className="space-y-1">
                               <div className="flex items-center justify-between text-xs text-slate-500 font-semibold px-1">
                                 <span>Perbandingan Nilai 9 Dimensi: Triwulan III (Sebelumnya) vs Triwulan IV (Saat Ini)</span>
-                                <span className="text-teal-700 font-bold">Skala Capaian 1.0 - 5.0</span>
+                                <span className="text-teal-700 font-bold">Skala Capaian 0 - 100</span>
                               </div>
                               <div className="w-full h-[270px] sm:h-[300px]">
                                 <ResponsiveContainer width="100%" height="100%">
@@ -7670,11 +7672,12 @@ export default function App() {
                                     <YAxis
                                       domain={[0, 5]}
                                       ticks={[0, 1, 2, 3, 4, 5]}
+                                      tickFormatter={(value: number) => `${toScoreOutOf100(value)}`}
                                       stroke="#64748b"
                                       tick={{ fontSize: 11 }}
                                     />
                                     <RechartsTooltip
-                                      formatter={(val: any, name: any) => [`${val} / 5.0`, name]}
+                                      formatter={(val: any, name: any) => [`${val !== null ? `${toScoreOutOf100(Number(val))} / 100` : 'Belum ada data'}`, name]}
                                       labelFormatter={(lbl: any) => {
                                         const d = trendData.dimensionComparisons.find((x) => x.singkatan === lbl || x.nama === lbl);
                                         return d ? `Dimensi: ${d.nama}` : lbl;
@@ -7725,13 +7728,14 @@ export default function App() {
                                       tick={{ fontSize: 11, fontWeight: 'bold' }}
                                     />
                                     <YAxis
-                                      domain={[1, 5]}
-                                      ticks={[1, 2, 3, 4, 5]}
+                                      domain={[0, 5]}
+                                      ticks={[0, 1, 2, 3, 4, 5]}
+                                      tickFormatter={(value: number) => `${toScoreOutOf100(value)}`}
                                       stroke="#64748b"
                                       tick={{ fontSize: 11 }}
                                     />
                                     <RechartsTooltip
-                                      formatter={(val: any) => [`${val} / 5.0`, `Skor ${selectedAspectMeta.nama}`]}
+                                      formatter={(val: any) => [`${val !== null ? `${toScoreOutOf100(Number(val))} / 100` : 'Belum ada data'}`, `Skor ${selectedAspectMeta.nama}`]}
                                       labelFormatter={(lbl: any) => {
                                         const q = trendData.quarters.find((x) => x.periode === lbl);
                                         return q ? `${lbl} - ${q.label}` : lbl;
@@ -7749,7 +7753,7 @@ export default function App() {
                                       stroke="#f59e0b"
                                       strokeDasharray="4 4"
                                       label={{
-                                        value: 'KKM 3.5',
+                                        value: 'KKM 70',
                                         position: 'insideTopLeft',
                                         fill: '#d97706',
                                         fontSize: 10,
@@ -7782,12 +7786,12 @@ export default function App() {
                               <strong className={trendData.isOverallUp === true ? 'text-emerald-700' : trendData.isOverallUp === false ? 'text-rose-700' : 'text-slate-700'}>
                                 {trendData.overallDiff === null
                                 ? 'belum dapat dibandingkan karena data periode belum lengkap'
-                                : `${trendData.isOverallUp ? '+' : ''}${trendData.overallDiff} poin (${trendData.overallPercent === null ? '—' : `${trendData.overallPercent > 0 ? '+' : ''}${trendData.overallPercent}%`})`}
+                                : `${trendData.isOverallUp ? '+' : ''}${toScoreOutOf100(trendData.overallDiff)} poin (${trendData.overallPercent === null ? '—' : `${trendData.overallPercent > 0 ? '+' : ''}${trendData.overallPercent}%`})`}
                               </strong>{' '}
                               {trendData.overallDiff === null ? '' : 'dibandingkan evaluasi Triwulan sebelumnya.'} Peningkatan paling menonjol tercatat pada aspek{' '}
                               <strong className="text-teal-800">{trendData.highestGrowthDimension?.nama ?? 'yang telah memiliki data pembanding'}</strong>
                               {trendData.highestGrowthDimension?.selisih !== null && trendData.highestGrowthDimension?.selisih !== undefined
-                                ? ` dengan kenaikan ${trendData.highestGrowthDimension.selisih >= 0 ? '+' : ''}${trendData.highestGrowthDimension.selisih} poin.`
+                                ? ` dengan kenaikan ${trendData.highestGrowthDimension.selisih >= 0 ? '+' : ''}${toScoreOutOf100(trendData.highestGrowthDimension.selisih)} poin.`
                                 : '.'}
                             </p>
                           </div>
@@ -7812,7 +7816,7 @@ export default function App() {
                                 <th className="p-2 border-r border-slate-700 w-10">NO</th>
                                 <th className="p-2 border-r border-slate-700 min-w-[140px] text-left">DIMENSI ASPEK</th>
                                 <th className="p-2 border-r border-slate-700 min-w-[130px] text-left">KATEGORI</th>
-                                <th className="p-2 border-r border-slate-700 w-24">SKOR (1-5)</th>
+                                <th className="p-2 border-r border-slate-700 w-24">SKOR (0-100)</th>
                                 <th className="p-2 border-r border-slate-700 w-24">PREDIKAT</th>
                                 <th className="p-2 border-r border-slate-700 text-left min-w-[280px]">PENJELASAN PEROLEHAN NILAI</th>
                                 <th className="p-2 w-20 print:hidden">AKSI</th>
@@ -7828,7 +7832,7 @@ export default function App() {
                                   <td className="p-2 font-black text-slate-900 uppercase border-r border-slate-200">{asp.nama}</td>
                                   <td className="p-2 text-slate-600 border-r border-slate-200">{asp.kategori}</td>
                                   <td className="p-2 text-center font-black text-teal-700 border-r border-slate-200">
-                                    {asp.score} / 5.0
+                                    {toScoreOutOf100(asp.score)} / 100
                                   </td>
                                   <td className="p-2 text-center border-r border-slate-200">
                                     <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase text-white ${

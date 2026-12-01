@@ -232,6 +232,9 @@ export const GRADE_WEIGHTS: Record<string, number> = {
   'Defisit': 1
 };
 
+export const toScoreOutOf100 = (score: number): number =>
+  Number((score * 20).toFixed(1));
+
 export interface SiswaAssessmentRecord {
   kognitif: {
     rp: string;

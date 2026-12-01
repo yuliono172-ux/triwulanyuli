@@ -2,7 +2,8 @@ import {
   SiswaData,
   TriwulanKey,
   ASPEK_LIST,
-  GRADE_WEIGHTS
+  GRADE_WEIGHTS,
+  toScoreOutOf100
 } from '../types/rapor';
 
 export interface DimensionPredictionItem {
@@ -201,11 +202,11 @@ export const predictNextQuarterAchievement = (
     } else if (status === 'MELOJIT') {
       insight = `Momentum sangat tinggi. Berikan pengayaan materi dan tantangan mandiri agar melompat ke predikat ${predictedGrade}.`;
     } else if (status === 'MENINGKAT') {
-      insight = `Tren pertumbuhan stabil positif (+${scoreDiff}). Lanjutkan pembiasaan terstruktur di kelas dan rumah.`;
+      insight = `Tren pertumbuhan stabil positif (+${toScoreOutOf100(scoreDiff)} poin). Lanjutkan pembiasaan terstruktur di kelas dan rumah.`;
     } else if (status === 'STABIL') {
       insight = `Capaian terjaga konsisten di level ${currentGrade}. Perlu stimulasi variatif agar memicu motivasi baru.`;
     } else {
-      insight = `Terindikasi potensi pelambatan (-${Math.abs(scoreDiff)}). Diperlukan pendampingan personal dan pendekatan ramah anak.`;
+      insight = `Terindikasi potensi pelambatan (-${toScoreOutOf100(Math.abs(scoreDiff))} poin). Diperlukan pendampingan personal dan pendekatan ramah anak.`;
     }
 
     return {
@@ -279,8 +280,8 @@ export const predictNextQuarterAchievement = (
   const summaryDescription = ratedAspects.length === 0
     ? `Belum ada nilai indikator yang dapat digunakan untuk membuat prediksi perkembangan ${siswa?.nama || 'siswa'} pada ${targetQuarterLabel}.`
     : `Berdasarkan analisis tren kenaikan historis pada Spider Chart, ananda ${siswa.nama} diproyeksikan memiliki potensi pertumbuhan rerata sebesar ` +
-    `${averageDiff >= 0 ? `+${averageDiff}` : averageDiff} poin (${averagePercentChange >= 0 ? `+${averagePercentChange}` : averagePercentChange}%) ` +
-    `menuju skor estimasi ${predictedAverageScore} / 5.0 (Predikat ${predictedOverallGrade}) pada ${targetQuarterLabel}. ` +
+    `${averageDiff >= 0 ? `+${toScoreOutOf100(averageDiff)}` : toScoreOutOf100(averageDiff)} poin (${averagePercentChange >= 0 ? `+${averagePercentChange}` : averagePercentChange}%) ` +
+    `menuju skor estimasi ${toScoreOutOf100(predictedAverageScore)} / 100 (Predikat ${predictedOverallGrade}) pada ${targetQuarterLabel}. ` +
     `Peluang akselerasi tertinggi terpantau pada dimensi ${topAspectNames || 'yang telah dinilai'}, sementara dimensi ${priorityAspectNames || 'yang membutuhkan perhatian'} ` +
     `membutuhkan pendampingan kolaboratif agar terhindar dari potensi hambatan belajar.`;
 
