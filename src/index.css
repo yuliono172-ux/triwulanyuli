@@ -2049,6 +2049,102 @@
     font-size: 0.8125rem;
   }
 
+  #root .dashboard-aspects-panel {
+    overflow: hidden;
+    padding: 0;
+    border: 1px solid #d8e3f0;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(22 46 79 / 7%);
+  }
+
+  #root .dashboard-aspects-panel > div:first-child {
+    margin: 0;
+    border: 0;
+    border-radius: 17px 17px 0 0;
+    background: linear-gradient(110deg, #10213c, #1d4778);
+    padding: 16px 20px;
+  }
+
+  #root .dashboard-aspects-panel > div:first-child h3 {
+    color: #f8fbff;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  #root .dashboard-aspects-panel > div:first-child p {
+    margin-top: 3px;
+    color: #c6d6eb;
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+
+  #root .dashboard-aspects-panel > div:first-child > span {
+    border: 1px solid rgb(255 255 255 / 24%);
+    background: rgb(255 255 255 / 12%);
+    color: #f3f7fc;
+    font-size: 0.75rem;
+  }
+
+  #root .dashboard-aspects-panel > div:nth-child(2) {
+    gap: 16px;
+    margin-top: 0;
+    padding: 20px;
+  }
+
+  #root .dashboard-aspect-card {
+    min-height: 164px;
+    border: 1px solid #dce5f0;
+    border-left: 4px solid #367cd8;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #fff, #f8fbff);
+    padding: 16px;
+    box-shadow: 0 4px 14px rgb(34 53 86 / 5%);
+  }
+
+  #root .dashboard-aspect-card:hover {
+    transform: translateY(-2px);
+    border-color: #b8d2f2;
+    border-left-color: #2563eb;
+    background: #fff;
+    box-shadow: 0 10px 22px rgb(37 83 143 / 12%);
+  }
+
+  #root .dashboard-aspect-card h4 {
+    color: #1d3556;
+    font-size: 0.9rem;
+    line-height: 1.35;
+  }
+
+  #root .dashboard-aspect-card h4 + span {
+    max-width: 190px;
+    color: #62758d;
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  #root .dashboard-aspect-card > div:first-child > div:first-child > span:last-child {
+    font-size: 0.75rem;
+  }
+
+  #root .dashboard-aspect-card .text-xl {
+    color: #183354;
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+
+  #root .dashboard-aspect-card > div > div:last-child {
+    border-color: #e4ebf4;
+    color: #63748a;
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  #root .dashboard-aspect-card > div > div:last-child > span:last-child {
+    color: #2867b2;
+    font-size: 0.75rem;
+  }
+
   @media (max-width: 520px) {
     #root .aspect-entry-page .aspect-page-header {
       flex-wrap: wrap;
@@ -2056,6 +2152,19 @@
 
     #root .aspect-entry-page .aspect-page-header input {
       width: 100%;
+    }
+
+    #root .dashboard-aspects-panel > div:first-child {
+      padding: 14px;
+    }
+
+    #root .dashboard-aspects-panel > div:nth-child(2) {
+      padding: 14px;
+    }
+
+    #root .dashboard-aspect-card {
+      min-height: 150px;
+      padding: 14px;
     }
   }
 }
