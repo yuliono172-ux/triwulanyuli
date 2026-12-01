@@ -3734,7 +3734,11 @@ export default function App() {
           {/* ========================================================= */}
           {/* 3. AREA KONTEN MASING-MASING HALAMAN                      */}
           {/* ========================================================= */}
-          <main className="app-main p-3 sm:p-6 flex-1 min-w-0 overflow-y-auto bg-[#ececec]">
+          <main
+            className={`app-main p-3 sm:p-6 flex-1 min-w-0 overflow-y-auto bg-[#ececec] ${
+              ASPECT_PAGE_KEYS.includes(currentPage) ? 'aspect-entry-page' : ''
+            }`}
+          >
           {dataSiswa.length === 0 && currentPage !== 'database' ? (
             <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
               <Database className="mx-auto mb-3 h-8 w-8 text-slate-400" />

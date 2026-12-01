@@ -1877,6 +1877,142 @@
   }
 }
 
+@media screen {
+  #root .aspect-entry-page > div[class*='bg-white'] {
+    border: 1px solid #dce5f0;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 6px 20px rgb(34 53 86 / 6%);
+  }
+
+  #root .aspect-entry-page > div[class*='bg-white'] > div:first-child {
+    border-color: #e2eaf4;
+  }
+
+  #root .aspect-entry-page h2 {
+    color: #1d3556;
+    font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+    line-height: 1.4;
+  }
+
+  #root .aspect-entry-page > div[class*='bg-white'] > div:first-child button {
+    min-height: 40px;
+    border-radius: 10px;
+    font-size: 0.875rem;
+  }
+
+  #root .aspect-entry-page > div[class*='bg-white'] > div:first-child button:first-of-type {
+    background: #2563eb;
+    color: #fff;
+    box-shadow: 0 4px 10px rgb(37 99 235 / 20%);
+  }
+
+  #root .aspect-entry-page .overflow-x-auto {
+    border: 1px solid #d4dfed;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgb(34 53 86 / 4%);
+    overscroll-behavior-x: contain;
+  }
+
+  #root .aspect-entry-page table {
+    min-width: 1160px;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: #33445b;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  #root .aspect-entry-page th {
+    border-color: #d7e2ef !important;
+    padding: 0.75rem 0.625rem !important;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  #root .aspect-entry-page thead tr:first-child > th {
+    background: #122541;
+    color: #f8fbff;
+    font-size: 0.875rem;
+    letter-spacing: 0.035em;
+  }
+
+  #root .aspect-entry-page thead tr:nth-child(2) > th {
+    background: #eaf2ff;
+    color: #294665;
+  }
+
+  #root .aspect-entry-page thead tr:nth-child(3) > th {
+    border-color: #2b5b98 !important;
+    background: #2563a8;
+    color: #fff;
+    font-size: 0.8125rem;
+    font-style: normal;
+  }
+
+  #root .aspect-entry-page tbody tr > td {
+    border-color: #e0e7f0 !important;
+    background: #fff;
+    color: #33445b;
+    padding: 0.75rem 0.625rem !important;
+    font-size: 0.875rem;
+    vertical-align: middle;
+  }
+
+  #root .aspect-entry-page tbody tr:nth-child(even) > td {
+    background: #f7faff;
+  }
+
+  #root .aspect-entry-page tbody tr:hover > td {
+    background: #edf5ff;
+  }
+
+  #root .aspect-entry-page tbody tr > td:nth-child(2) {
+    color: #1d3556;
+    font-weight: 700;
+  }
+
+  #root .aspect-entry-page select,
+  #root .aspect-entry-page input,
+  #root .aspect-entry-page textarea {
+    border: 1px solid #cbd8e8;
+    border-radius: 9px;
+    background-color: #fff;
+    color: #263b56;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  #root .aspect-entry-page select {
+    min-width: 56px;
+    min-height: 40px;
+    padding: 0.4rem 1.5rem 0.4rem 0.55rem;
+  }
+
+  #root .aspect-entry-page textarea {
+    min-height: 7rem;
+    padding: 0.625rem;
+    line-height: 1.55;
+  }
+
+  #root .aspect-entry-page td > div > button {
+    min-height: 34px;
+    padding: 0.35rem 0.625rem;
+    border-color: #c7d9f2;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #24528a;
+    font-size: 0.8rem;
+  }
+
+  #root .aspect-entry-page td > div > button:hover {
+    background: #dcecff;
+  }
+}
+
 @media print {
   html,
   body {
