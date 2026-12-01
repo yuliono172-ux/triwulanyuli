@@ -175,11 +175,17 @@ export const generateAspectDescription = (
   return `Pada aspek ${aspect.nama}, Ananda ${name} ${sentences.join('. ')}.`.replace(/\.\./g, '.');
 };
 
-const getAspectDescriptions = (siswa: SiswaData): string[] =>
+export interface ReportAspectDescription {
+  aspectName: string;
+  description: string;
+}
+
+const getAspectDescriptions = (siswa: SiswaData): ReportAspectDescription[] =>
   ASPEK_LIST.map((aspect) => {
     const section = (siswa[aspect.id as keyof SiswaData] as Record<string, string> | undefined) || {};
-    return section.deskripsi?.trim() || generateAspectDescription(siswa.nama, aspect.id, section);
-  }).filter(Boolean);
+    const description = section.deskripsi?.trim() || generateAspectDescription(siswa.nama, aspect.id, section);
+    return { aspectName: aspect.nama, description };
+  }).filter((item) => Boolean(item.description));
 
 const periodPhrase = (periode?: string) => (periode ? `pada ${periode}` : 'pada periode ini');
 

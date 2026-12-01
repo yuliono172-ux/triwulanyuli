@@ -99,6 +99,7 @@ import {
   generateAspectDescription,
   generateDefaultDeskripsi,
   generateDefaultSaran,
+  getAspectDescriptions,
   getReportDescription,
   getReportSaran,
   splitReportText
@@ -2052,6 +2053,11 @@ export default function App() {
   ) => {
     const studentDeskripsi = getReportDescription(student, periodLabel(reportTriwulan));
     const studentSaran = getReportSaran(student, periodLabel(reportTriwulan));
+    const aspectDescriptionsHtml = getAspectDescriptions(student)
+      .map(({ aspectName, description }) =>
+        `<p class="report-text-paragraph"><strong>${escapeHtml(aspectName)}:</strong> ${escapeHtml(description)}</p>`
+      )
+      .join('');
 
     const chosenThemeKey = options?.themeColor || tableThemeColor;
     const themeConf = TABLE_THEMES[chosenThemeKey] || TABLE_THEMES.default;
@@ -2225,6 +2231,9 @@ export default function App() {
         </div>
         <div style="padding: 8px 10px; font-size: 11px; line-height: 1.5; color: #000; min-height: 45px;">
           ${splitReportText(studentDeskripsi).map((paragraph) => `<p class="report-text-paragraph">${escapeHtml(paragraph)}</p>`).join('')}
+          ${aspectDescriptionsHtml
+            ? `<div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #9ca3af;"><strong>Deskripsi Capaian Tiap Aspek</strong>${aspectDescriptionsHtml}</div>`
+            : ''}
         </div>
       </div>
 
@@ -8334,6 +8343,16 @@ export default function App() {
                         <p key={`refleksi-${index}`} className="report-text-paragraph">{paragraph}</p>
                       ))}
                     </div>
+                    {getAspectDescriptions(selectedStudent).length > 0 && (
+                      <div className="mt-2 border-t border-slate-300 pt-2 text-xs leading-relaxed">
+                        <p className="mb-1 font-bold">Deskripsi Capaian Tiap Aspek</p>
+                        {getAspectDescriptions(selectedStudent).map(({ aspectName, description }) => (
+                          <p key={aspectName} className="report-text-paragraph">
+                            <strong>{aspectName}: </strong>{description}
+                          </p>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
 
