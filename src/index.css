@@ -1129,8 +1129,8 @@
 
 @media print {
   @page {
-    size: A4 portrait;
-    margin: 8mm 10mm;
+    size: Letter portrait;
+    margin: 21.2pt 72pt 72pt 72pt;
   }
   
   html, body {

@@ -1855,7 +1855,7 @@ export default function App() {
   const [isProcessingExport, setIsProcessingExport] = useState<boolean>(false);
 
   // State Pengaturan Kertas & Printer
-  const [paperSize, setPaperSize] = useState<'A4' | 'F4' | 'Letter' | 'Legal'>('A4');
+  const [paperSize, setPaperSize] = useState<'A4' | 'F4' | 'Letter' | 'Legal'>('Letter');
   const [paperOrientation, setPaperOrientation] = useState<'portrait' | 'landscape'>('portrait');
   const [paperMargin, setPaperMargin] = useState<'normal' | 'narrow' | 'wide'>('normal');
   const [printColorMode, setPrintColorMode] = useState<'color' | 'grayscale'>('color');
@@ -2160,35 +2160,35 @@ export default function App() {
 
             return `
               <tr style="background-color: #ffffff;">
-                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; vertical-align: middle; width: 35px; background-color: ${aspectPalette.number};">${indIdx === 0 ? aspek.no : ''}</td>
-                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; text-transform: uppercase; font-size: ${sizeConf.tableFont}; vertical-align: middle; width: 130px; background-color: ${aspectPalette.aspect};">${indIdx === 0 ? aspek.nama : ''}</td>
-                <td style="border: 1px solid ${tableBorderColor}; text-align: left; padding: 4px 6px; font-size: ${sizeConf.tableFont}; color: #000; background-color: ${aspectPalette.indicator};">
+                ${indIdx === 0 ? `<td rowspan="${aspek.indikatorList.length}" style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; font-weight: bold; vertical-align: middle; background-color: ${aspectPalette.number};">${aspek.no}</td>` : ''}
+                ${indIdx === 0 ? `<td rowspan="${aspek.indikatorList.length}" style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; font-weight: bold; text-transform: uppercase; font-size: 11pt; vertical-align: middle; background-color: ${aspectPalette.aspect};">${aspek.nama}</td>` : ''}
+                <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: left; vertical-align: top; font-size: 11pt; color: #000; background-color: ${aspectPalette.indicator};">
                   ${ind.labelLengkap}
                 </td>
-                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; font-size: 14px; width: 85px; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${val === 'Exceptional' ? '✓' : ''}</td>
-                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; font-size: 14px; width: 45px; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${val === 'A' ? '✓' : ''}</td>
-                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; font-size: 14px; width: 45px; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${val === 'B' ? '✓' : ''}</td>
-                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; font-size: 14px; width: 45px; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${val === 'C' ? '✓' : ''}</td>
-                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; font-size: 14px; width: 55px; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${val === 'Defisit' ? '✓' : ''}</td>
+                <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: top; font-weight: bold; font-size: 11pt; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${val === 'Exceptional' ? '✓' : ''}</td>
+                <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: top; font-weight: bold; font-size: 11pt; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${val === 'A' ? '✓' : ''}</td>
+                <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: top; font-weight: bold; font-size: 11pt; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${val === 'B' ? '✓' : ''}</td>
+                <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: top; font-weight: bold; font-size: 11pt; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${val === 'C' ? '✓' : ''}</td>
+                <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: top; font-weight: bold; font-size: 11pt; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${val === 'Defisit' ? '✓' : ''}</td>
               </tr>
             `;
           })
           .join('');
-        return `<tbody>${aspectRows}</tbody>`;
+        return `<tbody class="report-aspect-group">${aspectRows}</tbody>`;
       }
 
       const grade = getAspectGrade(student, aspek.id);
       return `
         <tbody>
         <tr style="background-color: #ffffff;">
-          <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; width: 35px; background-color: ${aspectPalette.number};">${aspek.no}</td>
-          <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; font-size: ${sizeConf.tableFont}; text-transform: uppercase; width: 130px; background-color: ${aspectPalette.aspect};">${aspek.nama}</td>
-          <td style="border: 1px solid ${tableBorderColor}; text-align: left; padding: 5px 8px; font-size: ${sizeConf.tableFont}; background-color: ${aspectPalette.indicator};">${aspek.kategori}</td>
-          <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; font-size: 14px; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${grade === 'Exceptional' ? '✓' : ''}</td>
-          <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; font-size: 14px; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${grade === 'A' ? '✓' : ''}</td>
-          <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; font-size: 14px; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${grade === 'B' ? '✓' : ''}</td>
-          <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; font-size: 14px; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${grade === 'C' ? '✓' : ''}</td>
-          <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; font-size: 14px; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${grade === 'Defisit' ? '✓' : ''}</td>
+          <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: middle; font-weight: bold; background-color: ${aspectPalette.number};">${aspek.no}</td>
+          <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: middle; font-weight: bold; font-size: 11pt; text-transform: uppercase; background-color: ${aspectPalette.aspect};">${aspek.nama}</td>
+          <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: left; vertical-align: top; font-size: 11pt; background-color: ${aspectPalette.indicator};">${aspek.kategori}</td>
+          <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: top; font-weight: bold; font-size: 11pt; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${grade === 'Exceptional' ? '✓' : ''}</td>
+          <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: top; font-weight: bold; font-size: 11pt; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${grade === 'A' ? '✓' : ''}</td>
+          <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: top; font-weight: bold; font-size: 11pt; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${grade === 'B' ? '✓' : ''}</td>
+          <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: top; font-weight: bold; font-size: 11pt; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${grade === 'C' ? '✓' : ''}</td>
+          <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: top; font-weight: bold; font-size: 11pt; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${grade === 'Defisit' ? '✓' : ''}</td>
         </tr>
         </tbody>
       `;
@@ -2285,18 +2285,18 @@ export default function App() {
 
     const tableHeaderHtml = tblStyle === 'screenshot2' ? `
       <thead>
-        <tr style="border-bottom: 1.5px solid ${tableBorderColor}; text-align: center; font-weight: 900; font-size: ${sizeConf.tableFont};">
-          <th style="border: 1.5px solid ${tableBorderColor}; padding: 6px 4px; width: 35px; background-color: ${SCHOOL_REPORT_PALETTE.header}; color: #000000;" rowspan="2">NO</th>
-          <th style="border: 1.5px solid ${tableBorderColor}; padding: 6px 8px; width: 130px; background-color: ${SCHOOL_REPORT_PALETTE.header}; color: #000000;" rowspan="2">ASPEK</th>
-          <th style="border: 1.5px solid ${tableBorderColor}; padding: 6px 8px; text-align: center; background-color: ${SCHOOL_REPORT_PALETTE.header}; color: #000000;" rowspan="2">INDIKATOR KEBERHASILAN</th>
-          <th style="border: 1.5px solid ${tableBorderColor}; padding: 5px; text-align: center; background-color: ${SCHOOL_REPORT_PALETTE.header}; color: #000000;" colspan="5">PENILAIAN</th>
+        <tr style="border-bottom: 1pt solid ${tableBorderColor}; text-align: center; font-weight: 900; font-size: 11pt;">
+          <th style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; vertical-align: middle; font-size: 11pt; background-color: ${SCHOOL_REPORT_PALETTE.header}; color: #000000;" rowspan="2">NO.</th>
+          <th style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; vertical-align: middle; font-size: 11pt; background-color: ${SCHOOL_REPORT_PALETTE.header}; color: #000000;" rowspan="2">ASPEK</th>
+          <th style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; vertical-align: middle; font-size: 11pt; background-color: ${SCHOOL_REPORT_PALETTE.header}; color: #000000;" rowspan="2">INDIKATOR KEBERHASILAN</th>
+          <th style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; font-size: 11pt; background-color: ${SCHOOL_REPORT_PALETTE.header}; color: #000000;" colspan="5">PENILAIAN</th>
         </tr>
-        <tr style="border-bottom: 1.5px solid ${tableBorderColor}; text-align: center; font-weight: 900; font-size: ${sizeConf.tableFont}; background-color: ${SCHOOL_REPORT_PALETTE.gradeHeader}; color: #000000;">
-          <th style="border: 1.5px solid ${tableBorderColor}; padding: 4px; width: 95px; background-color: ${SCHOOL_REPORT_PALETTE.gradeHeader}; color: #000000;">Exceptional</th>
-          <th style="border: 1.5px solid ${tableBorderColor}; padding: 4px; width: 45px; background-color: ${SCHOOL_REPORT_PALETTE.gradeHeader}; color: #000000;">A</th>
-          <th style="border: 1.5px solid ${tableBorderColor}; padding: 4px; width: 45px; background-color: ${SCHOOL_REPORT_PALETTE.gradeHeader}; color: #000000;">B</th>
-          <th style="border: 1.5px solid ${tableBorderColor}; padding: 4px; width: 45px; background-color: ${SCHOOL_REPORT_PALETTE.gradeHeader}; color: #000000;">C</th>
-          <th style="border: 1.5px solid ${tableBorderColor}; padding: 4px; width: 60px; background-color: ${SCHOOL_REPORT_PALETTE.gradeHeader}; color: #000000;">Defisit</th>
+        <tr style="text-align: center; font-weight: 900; font-size: 11pt; background-color: ${SCHOOL_REPORT_PALETTE.gradeHeader}; color: #000000;">
+          <th style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; background-color: ${SCHOOL_REPORT_PALETTE.gradeHeader}; color: #000000;">Exceptional</th>
+          <th style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; background-color: ${SCHOOL_REPORT_PALETTE.gradeHeader}; color: #000000;">A</th>
+          <th style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; background-color: ${SCHOOL_REPORT_PALETTE.gradeHeader}; color: #000000;">B</th>
+          <th style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; background-color: ${SCHOOL_REPORT_PALETTE.gradeHeader}; color: #000000;">C</th>
+          <th style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; background-color: ${SCHOOL_REPORT_PALETTE.gradeHeader}; color: #000000;">Defisit</th>
         </tr>
       </thead>
     ` : `
@@ -2329,7 +2329,17 @@ export default function App() {
       ${studentInfoHtml}
 
       <!-- TABEL PENILAIAN CENTANG 9 ASPEK -->
-      <table class="report-assessment-table" style="width: 100%; border-collapse: collapse; margin-bottom: 12px; border: 1.5px solid ${tableBorderColor};">
+      <table class="report-assessment-table" style="width: 100%; max-width: 468pt; table-layout: fixed; border-collapse: collapse; margin: 0 auto 12pt; border: 1pt solid ${tableBorderColor}; font-family: Calibri, Arial, sans-serif; font-size: 11pt;">
+        <colgroup>
+          <col style="width: 5.83%;">
+          <col style="width: 15.26%;">
+          <col style="width: 44.89%;">
+          <col style="width: 13.09%;">
+          <col style="width: 4.47%;">
+          <col style="width: 4.08%;">
+          <col style="width: 4.08%;">
+          <col style="width: 8.30%;">
+        </colgroup>
         ${tableHeaderHtml}
         ${rowsHtml}
       </table>
@@ -2395,7 +2405,7 @@ export default function App() {
     const shouldAutoPrint = options?.autoPrint ?? true;
 
     const marginMap = {
-      normal: '8mm 10mm',
+      normal: '21.2pt 72pt 72pt 72pt',
       narrow: '4mm 6mm',
       wide: '14mm 16mm'
     };
@@ -2437,8 +2447,9 @@ export default function App() {
       color: #000000;
       background-color: #ffffff;
       margin: 0 auto;
-      max-width: ${pOrient === 'landscape' ? '297mm' : '210mm'};
-      padding: 10px;
+      width: 100%;
+      max-width: ${pOrient === 'landscape' ? '648pt' : '468pt'};
+      padding: 0;
       transform: scale(${scaleVal});
       transform-origin: top center;
       ${isGray ? 'filter: grayscale(100%);' : ''}
@@ -2452,12 +2463,22 @@ export default function App() {
       font-size: ${sizeConf.tableFont};
       line-height: 1.35;
     }
+    .report-assessment-table th,
+    .report-assessment-table td {
+      font-family: Calibri, Arial, sans-serif;
+      font-size: 11pt;
+      line-height: normal;
+    }
     .report-assessment-table {
       break-inside: auto;
       page-break-inside: auto;
     }
     .report-assessment-table thead {
       display: table-header-group;
+    }
+    .report-aspect-group {
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     .report-assessment-table tr {
       break-inside: avoid;
@@ -2541,7 +2562,7 @@ export default function App() {
     const shouldAutoPrint = options?.autoPrint ?? true;
 
     const marginMap = {
-      normal: '8mm 10mm',
+      normal: '21.2pt 72pt 72pt 72pt',
       narrow: '4mm 6mm',
       wide: '14mm 16mm'
     };
@@ -2592,8 +2613,9 @@ export default function App() {
       color: #000000;
       background-color: #ffffff;
       margin: 0 auto;
-      max-width: ${pOrient === 'landscape' ? '297mm' : '210mm'};
-      padding: 10px;
+      width: 100%;
+      max-width: ${pOrient === 'landscape' ? '648pt' : '468pt'};
+      padding: 0;
       transform: scale(${scaleVal});
       transform-origin: top center;
       ${isGray ? 'filter: grayscale(100%);' : ''}
@@ -2612,10 +2634,20 @@ export default function App() {
       font-size: ${sizeConf.tableFont};
       line-height: 1.35;
     }
+    .report-assessment-table th,
+    .report-assessment-table td {
+      font-family: Calibri, Arial, sans-serif;
+      font-size: 11pt;
+      line-height: normal;
+    }
     .report-assessment-table,
     .report-section-table {
       break-inside: auto;
       page-break-inside: auto;
+    }
+    .report-aspect-group {
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     .report-assessment-table thead,
     .report-section-table thead {
@@ -2687,7 +2719,7 @@ export default function App() {
       Legal: '216mm 356mm'
     };
     const marginMap: Record<string, string> = {
-      normal: '8mm 10mm 8mm 10mm',
+      normal: '21.2pt 72pt 72pt 72pt',
       narrow: '4mm 6mm 4mm 6mm',
       wide: '14mm 16mm 14mm 16mm'
     };
@@ -2752,6 +2784,7 @@ export default function App() {
             font-family: ${fontConf.css};
             font-size: 11pt;
             color: #000000;
+            margin: 0;
           }
           table {
             width: 100%;
@@ -2763,6 +2796,9 @@ export default function App() {
           }
           .report-assessment-table thead {
             display: table-header-group;
+          }
+          .report-aspect-group {
+            page-break-inside: avoid;
           }
           .report-assessment-table tr {
             page-break-inside: avoid;
@@ -2778,6 +2814,12 @@ export default function App() {
             border: 1pt solid #000000;
             padding: 4pt 6pt;
             font-size: 10pt;
+          }
+          .report-assessment-table th,
+          .report-assessment-table td {
+            font-family: Calibri, Arial, sans-serif;
+            font-size: 11pt;
+            line-height: normal;
           }
         </style>
       </head>
