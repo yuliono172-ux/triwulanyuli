@@ -17,12 +17,6 @@
   border: 1px solid #000 !important;
 }
 
-.report-aspect-group,
-.report-aspect-group tr {
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
-
 @media screen {
   :root {
     color-scheme: light;
@@ -1162,6 +1156,24 @@
     display: table-header-group;
   }
 
+  .report-assessment-table {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .report-assessment-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .report-print-section {
+    overflow: visible !important;
+    break-inside: auto;
+    page-break-inside: auto;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
   .report-print-section-heading {
     break-after: avoid-page;
     page-break-after: avoid;
@@ -1170,10 +1182,10 @@
   .report-text-paragraph {
     margin: 0 0 6px;
     white-space: pre-wrap;
-    break-inside: avoid-page;
-    page-break-inside: avoid;
-    orphans: 3;
-    widows: 3;
+    break-inside: auto;
+    page-break-inside: auto;
+    orphans: 2;
+    widows: 2;
   }
 
   .report-text-paragraph:last-child {

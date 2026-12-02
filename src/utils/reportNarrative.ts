@@ -72,10 +72,10 @@ const PUJIAN_ASPEK: Record<string, string> = {
 const PENGUATAN_ASPEK: Record<string, string> = {
   kognitif: 'memusatkan perhatian lebih lama dan memahami arahan secara mandiri',
   afektif: 'mengelola emosi dan menjaga semangat saat menghadapi kesulitan',
-  psikomotor: 'ketelitian saat menulis dan menggambar dengan rapi',
-  sosial: 'keberanian menyampaikan pendapat di depan teman-temannya',
-  islamicLiteracy: 'pembiasaan berdoa dan membaca Al-Qur\u2019an setiap hari',
-  bilingual: 'kepercayaan diri berbicara dalam bahasa Inggris',
+  psikomotor: 'meningkatkan ketelitian saat menulis dan menggambar',
+  sosial: 'menjadi lebih berani menyampaikan pendapat di depan teman-temannya',
+  islamicLiteracy: 'membiasakan diri berdoa dan membaca Al-Qur\u2019an setiap hari',
+  bilingual: 'menjadi lebih percaya diri saat berbicara dalam bahasa Inggris',
   talents: 'menekuni minat secara lebih terarah dan konsisten',
   experience: 'menceritakan kembali pengalaman dan pelajaran yang ia dapatkan',
   inklusivitas: 'berbagi dan merangkul teman yang membutuhkan dukungan'
@@ -83,11 +83,11 @@ const PENGUATAN_ASPEK: Record<string, string> = {
 
 /** Saran praktis yang bisa dilakukan orang tua di rumah. */
 const SARAN_ASPEK: Record<string, string> = {
-  kognitif: 'Ajak Ananda bermain permainan yang melatih daya ingat dan fokus, misalnya bercerita lalu meminta ia menuturkan kembali isi cerita, atau menyusun puzzle bersama.',
+  kognitif: 'Ajak Ananda memainkan permainan yang melatih daya ingat dan fokus. Misalnya, bercerita lalu memintanya menuturkan kembali isi cerita, atau menyusun puzzle bersama.',
   afektif: 'Luangkan waktu untuk berbincang santai tentang perasaannya hari ini. Mendengarkan tanpa menghakimi akan membantunya belajar mengenali dan mengelola emosi.',
   psikomotor: 'Berikan kegiatan sederhana yang melatih ketelitian tangan, seperti mewarnai, meronce, atau menulis jurnal singkat setiap hari.',
   sosial: 'Ajak Ananda bermain bersama teman atau saudara, dan beri kesempatan memimpin permainan kecil agar rasa percaya dirinya tumbuh.',
-  islamicLiteracy: 'Biasakan murojaah atau membaca Al-Qur\u2019an singkat bersama sebelum tidur, sehingga kebiasaan ini terasa menyenangkan, bukan menjadi beban.',
+  islamicLiteracy: 'Luangkan waktu untuk murojaah atau membaca Al-Qur\u2019an bersama sebelum tidur. Lakukan dengan santai agar menjadi kebiasaan yang menyenangkan.',
   bilingual: 'Ajak Ananda menyebutkan kosakata baru dalam bahasa Inggris saat bermain atau berbelanja, lalu beri apresiasi untuk setiap usahanya.',
   talents: 'Kenali minat yang paling ia sukai, lalu beri ruang dan waktu untuk menekuninya, misalnya melalui kegiatan ekstrakurikuler atau proyek kecil di rumah.',
   experience: 'Ajak Ananda mengamati alam sekitar atau mencoba kegiatan baru, lalu minta ia menceritakan apa yang ia lihat dan rasakan.',
@@ -161,18 +161,18 @@ export const generateAspectDescription = (
   const sentences: string[] = [];
 
   if (strong.length > 0) {
-    sentences.push(`menunjukkan capaian yang membanggakan dalam ${joinNames(strong)}`);
+    sentences.push(`Ananda ${name} menunjukkan capaian yang membanggakan dalam ${joinNames(strong)}.`);
   }
   if (growing.length > 0) {
-    sentences.push(`terus bertumbuh pada ${joinNames(growing)}`);
+    sentences.push(`Pada ${joinNames(growing)}, Ananda terus menunjukkan perkembangan.`);
   }
   if (support.length > 0) {
     sentences.push(
-      `masih memerlukan pendampingan bertahap pada ${joinNames(support)}, dan akan terus dilatih melalui kegiatan yang menyenangkan`
+      `Ananda masih memerlukan pendampingan bertahap pada ${joinNames(support)}. Kegiatan yang menyenangkan dapat membantu proses tersebut.`
     );
   }
 
-  return `Pada aspek ${aspect.nama}, Ananda ${name} ${sentences.join('. ')}.`.replace(/\.\./g, '.');
+  return `Pada aspek ${aspect.nama}, ${sentences.join(' ')}`;
 };
 
 export interface ReportAspectDescription {
@@ -188,6 +188,7 @@ const getAspectDescriptions = (siswa: SiswaData): ReportAspectDescription[] =>
   }).filter((item) => Boolean(item.description));
 
 const periodPhrase = (periode?: string) => (periode ? `pada ${periode}` : 'pada periode ini');
+const periodIntro = (periode?: string) => (periode ? `Pada ${periode},` : 'Pada periode ini,');
 
 /**
  * Narasi refleksi perkembangan: mengalir, hangat, dan siap dibaca orang tua.
@@ -210,8 +211,8 @@ export const generateDefaultDeskripsi = (siswa: SiswaData, periode?: string): st
   const paragraphs: string[] = [];
 
   paragraphs.push(
-    `Puji syukur, ${periodPhrase(periode)} Ananda ${name} menunjukkan perkembangan yang menggembirakan. ` +
-      `Ananda tumbuh menjadi pribadi yang ${trait}, serta semakin percaya diri dalam mengikuti kegiatan belajar di sekolah.`
+    `${periodIntro(periode)} Ananda ${name} menunjukkan perkembangan yang baik. ` +
+      `Ananda tampak ${trait}. Kepercayaan dirinya pun semakin terlihat saat mengikuti kegiatan belajar di sekolah.`
   );
 
   const strengthSentences = strongest
@@ -219,23 +220,22 @@ export const generateDefaultDeskripsi = (siswa: SiswaData, periode?: string): st
     .filter(Boolean)
     .join(' ');
   paragraphs.push(
-    `Kekuatan Ananda tampak paling jelas pada aspek ${joinNames(strongest.map((item) => aspectLabel(item.id)))}. ` +
-      (strengthSentences || 'Perkembangannya pada aspek-aspek tersebut terlihat semakin mantap.')
+    `Hal yang paling menonjol terlihat pada ${joinNames(strongest.map((item) => aspectLabel(item.id)))}. ` +
+      (strengthSentences || 'Ananda terus menunjukkan kemajuan pada aspek-aspek tersebut.')
   );
 
   if (growthAspects.length > 0) {
     const growth = growthAspects.map((item) => PENGUATAN_ASPEK[item.id]).filter(Boolean);
     if (growth.length > 0) {
       paragraphs.push(
-        `Sebagaimana anak-anak pada umumnya, ada beberapa hal yang masih dalam tahap berkembang, yaitu ${joinNames(growth)}. ` +
-          `Semua ini adalah bagian alami dari proses tumbuh kembang, dan akan terus kami latih bersama dengan penuh kesabaran di sekolah.`
+        `Ananda masih berlatih untuk ${joinNames(growth)}. Kami akan mendampingi proses ini secara bertahap melalui kegiatan sehari-hari di sekolah.`
       );
     }
   }
 
   paragraphs.push(
-    `Kami percaya, dengan pendampingan yang hangat dan konsisten dari sekolah maupun rumah, Ananda akan terus bertumbuh dengan baik. ` +
-      `Terima kasih atas kepercayaan dan kerja sama Bapak/Ibu selama ini.`
+    `Dengan dukungan yang selaras dari sekolah dan rumah, kami berharap Ananda terus tumbuh dengan percaya diri. ` +
+      `Terima kasih, Bapak/Ibu, telah mendampingi proses belajarnya.`
   );
 
   return paragraphs.join('\n\n');
@@ -249,8 +249,8 @@ export const generateDefaultSaran = (siswa: SiswaData, periode?: string): string
   const ranked = rankAspects(siswa);
 
   if (ranked.length === 0) {
-    return `Bapak/Ibu yang kami hormati, saran pembimbingan untuk Ananda ${name} belum dapat kami susun karena penilaian ${periodPhrase(periode)} belum diisi. ` +
-      `Kami akan menyampaikannya kembali setelah penilaian dilengkapi. Terima kasih atas pengertiannya.`;
+    return `Saran untuk Ananda ${name} belum dapat disusun karena penilaian ${periodPhrase(periode)} belum tersedia. ` +
+      `Setelah penilaian dilengkapi, kami akan membagikan langkah pendampingan yang sesuai.`;
   }
 
   const strongest = ranked.slice(0, 2);
@@ -265,14 +265,13 @@ export const generateDefaultSaran = (siswa: SiswaData, periode?: string): string
 
   const strengthNames = strongest.map((item) => aspectLabel(item.id));
   const opening =
-    `Bapak/Ibu yang kami hormati, terima kasih atas pendampingan yang Bapak/Ibu berikan kepada Ananda ${name}. ` +
-    `Kami bersyukur, ${periodPhrase(periode)} Ananda menunjukkan kekuatan pada aspek ${joinNames(strengthNames)}. ` +
-    `Berdasarkan capaian tersebut, kami ingin berbagi beberapa saran yang kiranya dapat dilakukan bersama di rumah:`;
+    `Terima kasih, Bapak/Ibu, telah mendampingi Ananda ${name}. ` +
+    `${periodIntro(periode)} Ananda menunjukkan perkembangan yang baik pada ${joinNames(strengthNames)}. ` +
+    `Beberapa kegiatan sederhana berikut dapat dicoba bersama di rumah:`;
 
   const closing =
-    `Saran ini kami sampaikan sebagai bentuk kerja sama dalam mendampingi Ananda, bukan penilaian atas kekurangan. ` +
-    `Setiap anak memiliki ritme tumbuh yang berbeda, dan kehadiran Bapak/Ibu di rumah adalah dukungan terbaik bagi Ananda. ` +
-    `Mari kita terus berkomunikasi agar perkembangan Ananda dapat terpantau dengan baik. Terima kasih.`;
+    `Tidak perlu dilakukan sekaligus; Bapak/Ibu dapat memilih kegiatan yang paling sesuai dan menyenangkan bagi Ananda. ` +
+    `Setiap anak memiliki ritme belajar yang berbeda. Mari terus berbagi kabar agar pendampingan di rumah dan di sekolah berjalan searah.`;
 
   if (suggestions.length === 0) {
     return `${opening}\n\n` +

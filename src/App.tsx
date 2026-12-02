@@ -81,6 +81,7 @@ import { PerbandinganTriwulan } from './components/PerbandinganTriwulan';
 import {
   db,
   firebaseConfigError,
+  storage,
   TeacherRecord,
   AppSettings
 } from './firebase';
@@ -94,6 +95,7 @@ import {
   setDoc,
   updateDoc
 } from 'firebase/firestore';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { useToast } from './components/Toast';
 import { AutoGrowTextarea } from './components/AutoGrowTextarea';
 import {
@@ -1138,6 +1140,14 @@ const createStudentExcelTemplate = () => {
   });
 };
 
+const saveSchoolReportKop = async (image: Blob): Promise<string> => {
+  const imageRef = ref(storage, 'school/report-kop');
+  await uploadBytes(imageRef, image, { contentType: image.type });
+  const downloadUrl = await getDownloadURL(imageRef);
+  await setDoc(doc(db, 'app_settings', 'current'), { laporanKopUrl: downloadUrl }, { merge: true });
+  return downloadUrl;
+};
+
 export default function App() {
   const [currentPage, setCurrentPage] = useState<string>('home');
   const [activeTriwulan, setActiveTriwulan] = useState<TriwulanKey>('T1');
@@ -1197,6 +1207,15 @@ export default function App() {
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
   const [isFirebaseSyncing, setIsFirebaseSyncing] = useState<boolean>(false);
   const [firebaseConnected, setFirebaseConnected] = useState<boolean>(db !== null);
+  const [settingsLoaded, setSettingsLoaded] = useState<boolean>(false);
+  const [uploadedKopImage, setUploadedKopImage] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('rapor_uploaded_kop') || null;
+    } catch {
+      return null;
+    }
+  });
+  const [isUploadingKop, setIsUploadingKop] = useState<boolean>(false);
 
   // Teachers State (stored in the Firestore /teachers collection)
   const [teachersList, setTeachersList] = useState<TeacherRecord[]>([]);
@@ -1451,10 +1470,20 @@ export default function App() {
     const settingsRef = doc(db, 'app_settings', 'current');
     const unsubscribe = onSnapshot(
       settingsRef,
+      { includeMetadataChanges: true },
       (snapshot) => {
         setFirebaseConnected(true);
+        if (!snapshot.metadata.fromCache) setSettingsLoaded(true);
         if (snapshot.exists()) {
           const val = snapshot.data() as Partial<AppSettings>;
+          if (Object.prototype.hasOwnProperty.call(val, 'laporanKopUrl')) {
+            setUploadedKopImage(val.laporanKopUrl || null);
+            try {
+              localStorage.removeItem('rapor_uploaded_kop');
+            } catch (error) {
+              console.warn('Gagal menghapus salinan kop lokal:', error);
+            }
+          }
           setMetaRapor((prev) => ({
             ...prev,
             tanggalRaport: val.tanggalRaport || prev.tanggalRaport,
@@ -1849,48 +1878,104 @@ export default function App() {
   const [selectedTrendAspectId, setSelectedTrendAspectId] = useState<string>('kognitif');
   const [showPredictionInSpider, setShowPredictionInSpider] = useState<boolean>(true);
 
-  const kopFileInputRef = useRef<HTMLInputElement | null>(null);
   const dbKopFileInputRef = useRef<HTMLInputElement | null>(null);
   const studentImportInputRef = useRef<HTMLInputElement | null>(null);
 
-  // State Kop Gambar yang diunggah pengguna (disimpan permanen di localStorage)
-  const [uploadedKopImage, setUploadedKopImage] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem('rapor_uploaded_kop') || null;
-    } catch {
-      return null;
-    }
-  });
+  useEffect(() => {
+    if (
+      !settingsLoaded ||
+      currentUser?.role !== 'admin' ||
+      !uploadedKopImage?.startsWith('data:image/')
+    ) return;
 
-  const handleKopFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = event.target?.result as string;
-      if (base64) {
-        setUploadedKopImage(base64);
+    let active = true;
+    setIsUploadingKop(true);
+    void (async () => {
+      try {
+        const response = await fetch(uploadedKopImage);
+        if (!response.ok) throw new Error('Salinan kop lama tidak dapat dibaca dari browser.');
+        const downloadUrl = await saveSchoolReportKop(await response.blob());
+        if (!active) return;
+        setUploadedKopImage(downloadUrl);
         try {
-          localStorage.setItem('rapor_uploaded_kop', base64);
-        } catch (err) {
-          console.warn('LocalStorage error saving kop:', err);
+          localStorage.removeItem('rapor_uploaded_kop');
+        } catch (error) {
+          console.warn('Gagal menghapus salinan kop lokal:', error);
         }
-        setPrintStatus('Kop berhasil diunggah dan langsung dipasang!');
-        setTimeout(() => setPrintStatus(null), 4000);
+        toastSuccess('Kop Berhasil Disimpan', 'Kop lama telah dipindahkan ke penyimpanan Firebase.');
+      } catch (error: unknown) {
+        if (!active) return;
+        console.error('Error migrating school report kop:', error);
+        toastError(
+          'Kop Belum Tersinkron',
+          error instanceof Error ? error.message : 'Gagal menyimpan kop ke Firebase.'
+        );
+      } finally {
+        if (active) setIsUploadingKop(false);
       }
+    })();
+
+    return () => {
+      active = false;
     };
-    reader.readAsDataURL(file);
+  }, [currentUser?.role, settingsLoaded, uploadedKopImage, toastError, toastSuccess]);
+
+  const handleKopFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toastError('Format Kop Tidak Didukung', 'Pilih berkas gambar PNG, JPG, atau format gambar lain.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toastError('Ukuran Kop Terlalu Besar', 'Ukuran gambar kop maksimal 10 MB.');
+      return;
+    }
+
+    setIsUploadingKop(true);
+    try {
+      const downloadUrl = await saveSchoolReportKop(file);
+      setUploadedKopImage(downloadUrl);
+      try {
+        localStorage.removeItem('rapor_uploaded_kop');
+      } catch (error) {
+        console.warn('Gagal menghapus salinan kop lokal:', error);
+      }
+      setPrintStatus('Kop berhasil disimpan ke Firebase dan siap digunakan!');
+      setTimeout(() => setPrintStatus(null), 4000);
+    } catch (error: unknown) {
+      console.error('Error uploading school report kop:', error);
+      toastError(
+        'Gagal Menyimpan Kop',
+        error instanceof Error ? error.message : 'Gagal menyimpan kop ke Firebase.'
+      );
+    } finally {
+      setIsUploadingKop(false);
+    }
   };
 
-  const handleRemoveUploadedKop = () => {
-    setUploadedKopImage(null);
+  const handleRemoveUploadedKop = async () => {
+    setIsUploadingKop(true);
     try {
-      localStorage.removeItem('rapor_uploaded_kop');
-    } catch (err) {
-      console.warn('LocalStorage error removing kop:', err);
+      await setDoc(doc(db, 'app_settings', 'current'), { laporanKopUrl: null }, { merge: true });
+      setUploadedKopImage(null);
+      try {
+        localStorage.removeItem('rapor_uploaded_kop');
+      } catch (error) {
+        console.warn('Gagal menghapus salinan kop lokal:', error);
+      }
+      setPrintStatus('Kop kustom dihapus, kembali ke kop standar.');
+      setTimeout(() => setPrintStatus(null), 3000);
+    } catch (error: unknown) {
+      console.error('Error removing school report kop:', error);
+      toastError(
+        'Gagal Menghapus Kop',
+        error instanceof Error ? error.message : 'Gagal memperbarui pengaturan kop di Firebase.'
+      );
+    } finally {
+      setIsUploadingKop(false);
     }
-    setPrintStatus('Kop kustom dihapus, kembali ke kop standar.');
-    setTimeout(() => setPrintStatus(null), 3000);
   };
 
   // Helper Generic Updater - Memperbarui masterStudents pada activeTriwulan
@@ -2054,11 +2139,7 @@ export default function App() {
   ) => {
     const studentDeskripsi = getReportDescription(student, periodLabel(reportTriwulan));
     const studentSaran = getReportSaran(student, periodLabel(reportTriwulan));
-    const aspectDescriptionsHtml = getAspectDescriptions(student)
-      .map(({ aspectName, description }) =>
-        `<p class="report-text-paragraph"><strong>${escapeHtml(aspectName)}:</strong> ${escapeHtml(description)}</p>`
-      )
-      .join('');
+    const aspectDescriptions = getAspectDescriptions(student);
 
     const chosenThemeKey = options?.themeColor || tableThemeColor;
     const themeConf = TABLE_THEMES[chosenThemeKey] || TABLE_THEMES.default;
@@ -2073,21 +2154,14 @@ export default function App() {
       const aspectPalette = getSchoolAspectPalette(aspek.id);
       if (isDetailMode) {
         const aspectRows = aspek.indikatorList
-          .map((ind, indIdx) => {
+          .map((ind) => {
             const sec = (student[aspek.id as keyof SiswaData] as Record<string, string>) || {};
             const val = sec[ind.key] || '';
 
-            const noTd = indIdx === 0
-              ? `<td rowspan="${aspek.indikatorList.length}" style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; vertical-align: middle; width: 35px; background-color: ${aspectPalette.number};">${aspek.no}</td>`
-              : '';
-            const aspekTd = indIdx === 0
-              ? `<td rowspan="${aspek.indikatorList.length}" style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; text-transform: uppercase; font-size: ${sizeConf.tableFont}; vertical-align: middle; width: 130px; background-color: ${aspectPalette.aspect};">${aspek.nama}</td>`
-              : '';
-
             return `
-              <tr style="background-color: #ffffff; break-inside: avoid; page-break-inside: avoid;">
-                ${noTd}
-                ${aspekTd}
+              <tr style="background-color: #ffffff;">
+                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; vertical-align: middle; width: 35px; background-color: ${aspectPalette.number};">${aspek.no}</td>
+                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; text-transform: uppercase; font-size: ${sizeConf.tableFont}; vertical-align: middle; width: 130px; background-color: ${aspectPalette.aspect};">${aspek.nama}</td>
                 <td style="border: 1px solid ${tableBorderColor}; text-align: left; padding: 4px 6px; font-size: ${sizeConf.tableFont}; color: #000; background-color: ${aspectPalette.indicator};">
                   ${ind.labelLengkap}
                 </td>
@@ -2100,13 +2174,13 @@ export default function App() {
             `;
           })
           .join('');
-        return `<tbody class="report-aspect-group" style="break-inside: avoid; page-break-inside: avoid;">${aspectRows}</tbody>`;
+        return `<tbody>${aspectRows}</tbody>`;
       }
 
       const grade = getAspectGrade(student, aspek.id);
       return `
-        <tbody class="report-aspect-group" style="break-inside: avoid; page-break-inside: avoid;">
-        <tr style="background-color: #ffffff; break-inside: avoid; page-break-inside: avoid;">
+        <tbody>
+        <tr style="background-color: #ffffff;">
           <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; width: 35px; background-color: ${aspectPalette.number};">${aspek.no}</td>
           <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; font-size: ${sizeConf.tableFont}; text-transform: uppercase; width: 130px; background-color: ${aspectPalette.aspect};">${aspek.nama}</td>
           <td style="border: 1px solid ${tableBorderColor}; text-align: left; padding: 5px 8px; font-size: ${sizeConf.tableFont}; background-color: ${aspectPalette.indicator};">${aspek.kategori}</td>
@@ -2119,6 +2193,41 @@ export default function App() {
         </tbody>
       `;
     }).join('');
+
+    const makeReportSectionTable = (title: string, rows: string[], marginBottom: number) => `
+      <table class="report-section-table" style="width: 100%; border: 1px solid #000; border-collapse: collapse; margin-bottom: ${marginBottom}px; page-break-inside: auto;">
+        <thead>
+          <tr>
+            <th style="border: 1px solid #000; padding: 4px 8px; text-align: left; font-size: 11px; text-transform: uppercase; background-color: #fff; color: #000;">${title}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((row) => `
+            <tr>
+              <td style="border-left: 1px solid #000; border-right: 1px solid #000; border-top: 0; border-bottom: 0; padding: 8px 10px; font-size: 11px; line-height: 1.5; color: #000;">${row}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+
+    const reflectionRows = splitReportText(studentDeskripsi)
+      .map((paragraph) => `<p class="report-text-paragraph">${escapeHtml(paragraph)}</p>`);
+    if (aspectDescriptions.length > 0) {
+      reflectionRows.push('<strong>Deskripsi Capaian Tiap Aspek</strong>');
+      reflectionRows.push(...aspectDescriptions.map(({ aspectName, description }) =>
+        `<p class="report-text-paragraph"><strong>${escapeHtml(aspectName)}:</strong> ${escapeHtml(description)}</p>`
+      ));
+    }
+
+    const reflectionHtml = makeReportSectionTable('Refleksi', reflectionRows, 12);
+    const adviceHtml = makeReportSectionTable(
+      'Saran',
+      splitReportText(studentSaran).map((paragraph) =>
+        `<p class="report-text-paragraph">${escapeHtml(paragraph)}</p>`
+      ),
+      16
+    );
 
     let kopHtml = '';
     if (withKop && customKop) {
@@ -2220,33 +2329,16 @@ export default function App() {
       ${studentInfoHtml}
 
       <!-- TABEL PENILAIAN CENTANG 9 ASPEK -->
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; border: 1.5px solid ${tableBorderColor};">
+      <table class="report-assessment-table" style="width: 100%; border-collapse: collapse; margin-bottom: 12px; border: 1.5px solid ${tableBorderColor};">
         ${tableHeaderHtml}
         ${rowsHtml}
       </table>
 
       <!-- REFLEKSI PERKEMBANGAN SISWA -->
-      <div style="border: 1px solid #000; margin-bottom: 12px; background-color: #ffffff;">
-        <div style="border-bottom: 1px solid #000; padding: 4px 8px; font-weight: bold; font-size: 11px; text-transform: uppercase; background-color: #ffffff; color: #000;">
-          Refleksi
-        </div>
-        <div style="padding: 8px 10px; font-size: 11px; line-height: 1.5; color: #000; min-height: 45px;">
-          ${splitReportText(studentDeskripsi).map((paragraph) => `<p class="report-text-paragraph">${escapeHtml(paragraph)}</p>`).join('')}
-          ${aspectDescriptionsHtml
-            ? `<div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #9ca3af;"><strong>Deskripsi Capaian Tiap Aspek</strong>${aspectDescriptionsHtml}</div>`
-            : ''}
-        </div>
-      </div>
+      ${reflectionHtml}
 
       <!-- SARAN -->
-      <div style="border: 1px solid #000; margin-bottom: 16px; background-color: #ffffff;">
-        <div style="border-bottom: 1px solid #000; padding: 4px 8px; font-weight: bold; font-size: 11px; text-transform: uppercase; background-color: #ffffff; color: #000;">
-          Saran
-        </div>
-        <div style="padding: 8px 10px; font-size: 11px; line-height: 1.5; color: #000; min-height: 45px;">
-          ${splitReportText(studentSaran).map((paragraph) => `<p class="report-text-paragraph">${escapeHtml(paragraph)}</p>`).join('')}
-        </div>
-      </div>
+      ${adviceHtml}
 
       <!-- KOLOM TANDA TANGAN (HANYA KEPALA SEKOLAH DAN GURU KELAS SEJAJAR) -->
       <div style="margin-top: 18px;">
@@ -2360,17 +2452,28 @@ export default function App() {
       font-size: ${sizeConf.tableFont};
       line-height: 1.35;
     }
-    .report-aspect-group, .report-aspect-group tr {
+    .report-assessment-table {
+      break-inside: auto;
+      page-break-inside: auto;
+    }
+    .report-assessment-table thead {
+      display: table-header-group;
+    }
+    .report-assessment-table tr {
       break-inside: avoid;
       page-break-inside: avoid;
+    }
+    .report-section-table {
+      break-inside: auto;
+      page-break-inside: auto;
     }
     .report-text-paragraph {
       margin: 0 0 6px;
       white-space: pre-wrap;
-      break-inside: avoid;
-      page-break-inside: avoid;
-      orphans: 3;
-      widows: 3;
+      break-inside: auto;
+      page-break-inside: auto;
+      orphans: 2;
+      widows: 2;
     }
     .report-text-paragraph:last-child {
       margin-bottom: 0;
@@ -2509,6 +2612,19 @@ export default function App() {
       font-size: ${sizeConf.tableFont};
       line-height: 1.35;
     }
+    .report-assessment-table,
+    .report-section-table {
+      break-inside: auto;
+      page-break-inside: auto;
+    }
+    .report-assessment-table thead,
+    .report-section-table thead {
+      display: table-header-group;
+    }
+    .report-assessment-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
     .text-center { text-align: center; }
     .text-left { text-align: left; }
     .text-right { text-align: right; }
@@ -2641,6 +2757,22 @@ export default function App() {
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 10pt;
+          }
+          .report-assessment-table {
+            page-break-inside: auto;
+          }
+          .report-assessment-table thead {
+            display: table-header-group;
+          }
+          .report-assessment-table tr {
+            page-break-inside: avoid;
+          }
+          .report-section-table {
+            page-break-inside: auto;
+          }
+          .report-text-paragraph {
+            margin: 0 0 6pt;
+            white-space: pre-wrap;
           }
           th, td {
             border: 1pt solid #000000;
@@ -5435,26 +5567,28 @@ export default function App() {
                         )}
                       </div>
                       <p className="text-[11px] text-slate-600 leading-snug">
-                        Unggah gambar kop baku dari sekolah (.png, .jpg) untuk digunakan langsung pada lembar cetak.
+                        Unggah gambar kop sekolah (maks. 10 MB). Kop disimpan di Firebase agar tetap tersedia setelah beberapa hari dan di perangkat lain.
                       </p>
                       <div className="flex items-center gap-2 pt-1">
                         <input
                           type="file"
                           ref={dbKopFileInputRef}
                           onChange={handleKopFileUpload}
-                          accept="image/*"
+                          accept="image/png,image/jpeg,image/webp"
                           className="hidden"
                         />
                         <button
                           onClick={() => dbKopFileInputRef.current?.click()}
-                          className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-bold flex items-center gap-1.5 shadow transition"
+                          disabled={isUploadingKop}
+                          className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-bold flex items-center gap-1.5 shadow transition disabled:cursor-wait disabled:opacity-60"
                         >
-                          <Upload className="w-3.5 h-3.5" /> {uploadedKopImage ? 'Ganti Kop Sekolah' : 'Upload Kop Sekolah'}
+                          <Upload className="w-3.5 h-3.5" /> {isUploadingKop ? 'Menyimpan Kop...' : uploadedKopImage ? 'Ganti Kop Sekolah' : 'Upload Kop Sekolah'}
                         </button>
                         {uploadedKopImage && (
                           <button
                             onClick={handleRemoveUploadedKop}
-                            className="px-2.5 py-1.5 bg-red-100 hover:bg-red-200 text-red-700 border border-red-300 rounded text-xs font-bold transition"
+                            disabled={isUploadingKop}
+                            className="px-2.5 py-1.5 bg-red-100 hover:bg-red-200 text-red-700 border border-red-300 rounded text-xs font-bold transition disabled:cursor-wait disabled:opacity-60"
                           >
                             Hapus Kop
                           </button>
@@ -5500,7 +5634,7 @@ export default function App() {
                       <p className="mt-1 text-right text-[9px] text-slate-600">{metaRapor.tempatRaport}, {metaRapor.tanggalRaport}</p>
                     </div>
                     <div className="rounded-lg border border-blue-200 bg-white p-2.5 text-[11px] leading-relaxed text-slate-700">
-                      <p><strong>Sumber kop:</strong> gambar kop resmi yang diunggah, tersimpan di browser ini. Informasi identitas sekolah pada laporan berasal dari gambar tersebut.</p>
+                      <p><strong>Sumber kop:</strong> gambar kop disimpan di Firebase dan digunakan pada laporan di perangkat yang tersinkron.</p>
                       <p className="mt-1">Data siswa dan nilai tetap berasal dari Firebase <code>/students</code>. Jika belum ada gambar kop, unggah salinan resmi sekolah sebelum mencetak.</p>
                     </div>
                   </section>
@@ -6515,7 +6649,7 @@ export default function App() {
                                 <span>Microsoft Word (.doc)</span>
                               </div>
                               <div className="text-[11px] text-slate-600 mt-1 font-normal leading-relaxed">
-                                Dokumen Word yang dapat dibuka dan diedit langsung. Tabel, border, warna, dan tanda tangan tetap rapi.
+                                Tabel Word dapat diedit manual. Baris penilaian dapat berlanjut ke halaman berikutnya tanpa memotong isi.
                               </div>
                             </div>
                           </label>
@@ -7893,7 +8027,8 @@ export default function App() {
                         ✓ Menggunakan Kop Resmi Sekolah
                       </span>
                       <button
-                        onClick={() => kopFileInputRef.current?.click()}
+                        onClick={() => dbKopFileInputRef.current?.click()}
+                        disabled={isUploadingKop}
                         className="text-blue-700 hover:underline font-semibold"
                       >
                         Ganti Gambar
@@ -7901,6 +8036,7 @@ export default function App() {
                       <span className="text-slate-300">•</span>
                       <button
                         onClick={handleRemoveUploadedKop}
+                        disabled={isUploadingKop}
                         className="text-red-600 hover:underline font-semibold"
                       >
                         Hapus / Reset
@@ -8182,8 +8318,7 @@ export default function App() {
                           return (
                             <tbody
                               key={aspek.id}
-                              className="report-aspect-group divide-y divide-black"
-                              style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+                              className="divide-y divide-black"
                             >
                               {aspek.indikatorList.map((ind, indIdx) => {
                                 const sec = (selectedStudent[aspek.id as keyof SiswaData] as Record<string, string>) || {};
@@ -8267,8 +8402,7 @@ export default function App() {
                           return (
                             <tbody
                               key={aspek.id}
-                              className="report-aspect-group divide-y divide-black"
-                              style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+                              className="divide-y divide-black"
                             >
                             <tr className="bg-white hover:bg-slate-50 transition">
                               <td className="p-2 text-center font-bold border-r border-black w-10" style={{ backgroundColor: aspectPalette.number }}>{aspek.no}</td>
@@ -8318,7 +8452,7 @@ export default function App() {
                 </div>
 
                 {/* 4. REFLEKSI PERKEMBANGAN SISWA */}
-                <div className="report-print-section border border-black mb-4 overflow-hidden bg-white">
+                <div className="report-print-section border border-black mb-4 bg-white">
                   <div className="report-print-section-heading border-b border-black px-3 py-1 font-bold text-xs uppercase flex items-center justify-between text-black bg-slate-50">
                     <span>Refleksi</span>
                     <button
@@ -8361,7 +8495,7 @@ export default function App() {
                 </div>
 
                 {/* 5. SARAN */}
-                <div className="report-print-section border border-black mb-6 overflow-hidden bg-white">
+                <div className="report-print-section border border-black mb-6 bg-white">
                   <div className="report-print-section-heading border-b border-black px-3 py-1 font-bold text-xs uppercase flex items-center justify-between text-black bg-slate-50">
                     <span>Saran</span>
                     <button

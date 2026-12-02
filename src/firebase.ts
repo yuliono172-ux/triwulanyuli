@@ -1,5 +1,6 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyAmdfxeSue5bhsjQNnSabvDofFfmcPCaWM',
@@ -12,6 +13,7 @@ const firebaseConfig = {
 
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 export const db = getFirestore(app);
+export const storage = getStorage(app);
 export const firebaseConfigError: string | null = null;
 
 export interface TeacherRecord {
@@ -26,6 +28,7 @@ export interface TeacherRecord {
 
 export interface AppSettings {
   activeTriwulan: 'T1' | 'T2' | 'T3' | 'T4';
+  laporanKopUrl?: string | null;
   tempatRaport: string;
   tanggalRaport: string;
   kepalaSekolahNama: string;
