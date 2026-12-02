@@ -533,6 +533,20 @@ const escapeHtml = (text: string) =>
     "'": '&#39;'
   })[character] || character);
 
+const reportTextWithEmphasis = (text: string) => {
+  const match = text.match(/^(\d+\.\s*)([^:]+:)(.*)$/);
+  return match
+    ? <>{match[1]}<strong>{match[2]}</strong>{match[3]}</>
+    : text;
+};
+
+const reportTextHtml = (text: string) => {
+  const match = text.match(/^(\d+\.\s*)([^:]+:)(.*)$/);
+  return match
+    ? `${escapeHtml(match[1])}<strong>${escapeHtml(match[2])}</strong>${escapeHtml(match[3])}`
+    : escapeHtml(text);
+};
+
 interface AspectAnalysis {
   id: string;
   no: number;
@@ -1994,9 +2008,10 @@ export default function App() {
       const nextSec = { ...curSec, [field]: value };
       const aspect = ASPEK_LIST.find((item) => item.id === section);
       if (aspect?.indikatorList.some((indicator) => indicator.key === field)) {
-        const previousGeneratedDescription = generateAspectDescription(s.nama, aspect.id, curSec);
+        const period = periodLabel(activeTriwulan);
+        const previousGeneratedDescription = generateAspectDescription(s.nama, aspect.id, curSec, period);
         if (!curSec.deskripsi?.trim() || curSec.deskripsi === previousGeneratedDescription) {
-          nextSec.deskripsi = generateAspectDescription(s.nama, aspect.id, nextSec);
+          nextSec.deskripsi = generateAspectDescription(s.nama, aspect.id, nextSec, period);
         }
       }
       return {
@@ -2027,7 +2042,7 @@ export default function App() {
           type="button"
           disabled={isReadOnly}
           onClick={() => {
-            const description = generateAspectDescription(siswa.nama, aspectId, section);
+            const description = generateAspectDescription(siswa.nama, aspectId, section, periodLabel(activeTriwulan));
             if (!description) {
               toastInfo('Nilai belum tersedia', 'Isi predikat indikator pada aspek ini terlebih dahulu.');
               return;
@@ -2139,7 +2154,7 @@ export default function App() {
   ) => {
     const studentDeskripsi = getReportDescription(student, periodLabel(reportTriwulan));
     const studentSaran = getReportSaran(student, periodLabel(reportTriwulan));
-    const aspectDescriptions = getAspectDescriptions(student);
+    const aspectDescriptions = getAspectDescriptions(student, periodLabel(reportTriwulan));
 
     const chosenThemeKey = options?.themeColor || tableThemeColor;
     const themeConf = TABLE_THEMES[chosenThemeKey] || TABLE_THEMES.default;
@@ -2210,7 +2225,7 @@ export default function App() {
     `;
 
     const reflectionRows = splitReportText(studentDeskripsi)
-      .map((paragraph) => `<p class="report-text-paragraph">${escapeHtml(paragraph)}</p>`);
+      .map((paragraph) => `<p class="report-text-paragraph">${reportTextHtml(paragraph)}</p>`);
     if (aspectDescriptions.length > 0) {
       reflectionRows.push('<strong>Deskripsi Capaian Tiap Aspek</strong>');
       reflectionRows.push(...aspectDescriptions.map(({ aspectName, description }) =>
@@ -2222,7 +2237,7 @@ export default function App() {
     const adviceHtml = makeReportSectionTable(
       'Saran',
       splitReportText(studentSaran).map((paragraph) =>
-        `<p class="report-text-paragraph">${escapeHtml(paragraph)}</p>`
+        `<p class="report-text-paragraph">${reportTextHtml(paragraph)}</p>`
       ),
       16
     );
@@ -8503,13 +8518,13 @@ export default function App() {
                     {/* Tampilan teks statis saat dicetak */}
                     <div className="hidden print:block text-xs leading-relaxed">
                       {splitReportText(getReportDescription(selectedStudent, periodLabel(activeTriwulan))).map((paragraph, index) => (
-                        <p key={`refleksi-${index}`} className="report-text-paragraph">{paragraph}</p>
+                        <p key={`refleksi-${index}`} className="report-text-paragraph">{reportTextWithEmphasis(paragraph)}</p>
                       ))}
                     </div>
-                    {getAspectDescriptions(selectedStudent).length > 0 && (
+                    {getAspectDescriptions(selectedStudent, periodLabel(activeTriwulan)).length > 0 && (
                       <div className="mt-2 border-t border-slate-300 pt-2 text-xs leading-relaxed">
                         <p className="mb-1 font-bold">Deskripsi Capaian Tiap Aspek</p>
-                        {getAspectDescriptions(selectedStudent).map(({ aspectName, description }) => (
+                        {getAspectDescriptions(selectedStudent, periodLabel(activeTriwulan)).map(({ aspectName, description }) => (
                           <p key={aspectName} className="report-text-paragraph">
                             <strong>{aspectName}: </strong>{description}
                           </p>
@@ -8546,7 +8561,7 @@ export default function App() {
                     {/* Tampilan teks statis saat dicetak */}
                     <div className="hidden print:block text-xs leading-relaxed">
                       {splitReportText(getReportSaran(selectedStudent, periodLabel(activeTriwulan))).map((paragraph, index) => (
-                        <p key={`saran-${index}`} className="report-text-paragraph">{paragraph}</p>
+                        <p key={`saran-${index}`} className="report-text-paragraph">{reportTextWithEmphasis(paragraph)}</p>
                       ))}
                     </div>
                   </div>
