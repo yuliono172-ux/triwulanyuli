@@ -2174,12 +2174,11 @@ export default function App() {
             `;
           })
           .join('');
-        return `<tbody class="report-aspect-group">${aspectRows}</tbody>`;
+        return aspectRows;
       }
 
       const grade = getAspectGrade(student, aspek.id);
       return `
-        <tbody>
         <tr style="background-color: #ffffff;">
           <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: middle; font-weight: bold; background-color: ${aspectPalette.number};">${aspek.no}</td>
           <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: middle; font-weight: bold; font-size: 11pt; text-transform: uppercase; background-color: ${aspectPalette.aspect};">${aspek.nama}</td>
@@ -2190,7 +2189,6 @@ export default function App() {
           <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: top; font-weight: bold; font-size: 11pt; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${grade === 'C' ? '✓' : ''}</td>
           <td style="border: 1pt solid ${tableBorderColor}; padding: 0pt 5.4pt; text-align: center; vertical-align: top; font-weight: bold; font-size: 11pt; color: #000; background-color: ${SCHOOL_REPORT_PALETTE.gradeCell};">${grade === 'Defisit' ? '✓' : ''}</td>
         </tr>
-        </tbody>
       `;
     }).join('');
 
@@ -2341,8 +2339,10 @@ export default function App() {
           <col style="width: 8.30%;">
         </colgroup>
         ${tableHeaderHtml}
-        ${rowsHtml}
+        <tbody>${rowsHtml}</tbody>
       </table>
+
+      <p class="report-table-spacer" style="height: 11pt; margin: 0; font-size: 11pt; line-height: 11pt; mso-line-height-rule: exactly;">&nbsp;</p>
 
       <!-- REFLEKSI PERKEMBANGAN SISWA -->
       ${reflectionHtml}
@@ -2475,10 +2475,6 @@ export default function App() {
     }
     .report-assessment-table thead {
       display: table-header-group;
-    }
-    .report-aspect-group {
-      break-inside: avoid;
-      page-break-inside: avoid;
     }
     .report-assessment-table tr {
       break-inside: avoid;
@@ -2645,10 +2641,6 @@ export default function App() {
       break-inside: auto;
       page-break-inside: auto;
     }
-    .report-aspect-group {
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
     .report-assessment-table thead,
     .report-section-table thead {
       display: table-header-group;
@@ -2796,9 +2788,6 @@ export default function App() {
           }
           .report-assessment-table thead {
             display: table-header-group;
-          }
-          .report-aspect-group {
-            page-break-inside: avoid;
           }
           .report-assessment-table tr {
             page-break-inside: avoid;
@@ -8358,10 +8347,7 @@ export default function App() {
                         ASPEK_LIST.map((aspek) => {
                           const aspectPalette = getSchoolAspectPalette(aspek.id);
                           return (
-                            <tbody
-                              key={aspek.id}
-                              className="divide-y divide-black"
-                            >
+                            <tbody key={aspek.id}>
                               {aspek.indikatorList.map((ind, indIdx) => {
                                 const sec = (selectedStudent[aspek.id as keyof SiswaData] as Record<string, string>) || {};
                                 const val = sec[ind.key] || '';
@@ -8442,10 +8428,7 @@ export default function App() {
                           const grade = getAspectGrade(selectedStudent, aspek.id);
                           const aspectPalette = getSchoolAspectPalette(aspek.id);
                           return (
-                            <tbody
-                              key={aspek.id}
-                              className="divide-y divide-black"
-                            >
+                            <tbody key={aspek.id}>
                             <tr className="bg-white hover:bg-slate-50 transition">
                               <td className="p-2 text-center font-bold border-r border-black w-10" style={{ backgroundColor: aspectPalette.number }}>{aspek.no}</td>
                               <td className="p-2 text-center font-bold uppercase text-[11px] border-r border-black w-28" style={{ backgroundColor: aspectPalette.aspect }}>{aspek.nama}</td>
