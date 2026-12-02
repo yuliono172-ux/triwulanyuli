@@ -2154,14 +2154,14 @@ export default function App() {
       const aspectPalette = getSchoolAspectPalette(aspek.id);
       if (isDetailMode) {
         const aspectRows = aspek.indikatorList
-          .map((ind) => {
+          .map((ind, indIdx) => {
             const sec = (student[aspek.id as keyof SiswaData] as Record<string, string>) || {};
             const val = sec[ind.key] || '';
 
             return `
               <tr style="background-color: #ffffff;">
-                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; vertical-align: middle; width: 35px; background-color: ${aspectPalette.number};">${aspek.no}</td>
-                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; text-transform: uppercase; font-size: ${sizeConf.tableFont}; vertical-align: middle; width: 130px; background-color: ${aspectPalette.aspect};">${aspek.nama}</td>
+                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; vertical-align: middle; width: 35px; background-color: ${aspectPalette.number};">${indIdx === 0 ? aspek.no : ''}</td>
+                <td style="border: 1px solid ${tableBorderColor}; text-align: center; font-weight: bold; text-transform: uppercase; font-size: ${sizeConf.tableFont}; vertical-align: middle; width: 130px; background-color: ${aspectPalette.aspect};">${indIdx === 0 ? aspek.nama : ''}</td>
                 <td style="border: 1px solid ${tableBorderColor}; text-align: left; padding: 4px 6px; font-size: ${sizeConf.tableFont}; color: #000; background-color: ${aspectPalette.indicator};">
                   ${ind.labelLengkap}
                 </td>
